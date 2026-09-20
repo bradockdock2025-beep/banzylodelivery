@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getGuestOrder } from "@/lib/api/orders";
@@ -13,7 +13,23 @@ import type { GuestOrderVM } from "@/types/view/order";
 const POLL_INTERVAL_MS = 3000;
 const MAX_POLLS = 40; // ~2 minutes, matches typical webhook latency with margin
 
+// Same useSearchParams()-needs-a-Suspense-boundary requirement as
+// reset-password/page.tsx — without it `next build` fails prerendering.
 export default function CheckoutConfirmationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
+          <Spinner className="mx-auto h-5 w-5 text-neutral-400" />
+        </div>
+      }
+    >
+      <CheckoutConfirmationBody />
+    </Suspense>
+  );
+}
+
+function CheckoutConfirmationBody() {
   const params = useParams<{ orderId: string }>();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";

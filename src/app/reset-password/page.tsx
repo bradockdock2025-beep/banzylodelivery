@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
+import { Spinner } from "@/components/ui/spinner";
 
 const LABEL = "block text-xs font-semibold uppercase tracking-wide text-neutral-500";
 const FIELD =
@@ -12,7 +13,25 @@ const FIELD =
 // Same rule as register (GUIA-INTEGRACAO-AUTENTICACAO.md §1.8 — matches §1.1).
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
+// useSearchParams() requires a Suspense boundary above it or `next build`
+// fails prerendering this page (confirmed live on Vercel) — the token only
+// exists on the query string, so there's nothing to statically prerender
+// anyway; this just satisfies Next's static-shell requirement.
 export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-24">
+          <Spinner className="h-5 w-5 text-neutral-400" />
+        </div>
+      }
+    >
+      <ResetPasswordForm />
+    </Suspense>
+  );
+}
+
+function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const { confirmPasswordReset, isBusy, error, clearError } = useCustomerAuth();
