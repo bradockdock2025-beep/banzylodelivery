@@ -12,16 +12,21 @@ export default function Hero({ hero }: { hero: HeroApi | null }) {
   const ctaHref = resolveHeroCtaHref(hero?.ctaHref, "/collections/sneakers");
 
   return (
-    <section className="relative flex h-[85vh] min-h-[520px] items-end overflow-hidden bg-black">
+    <section className="relative hidden h-[85vh] min-h-[520px] items-end overflow-hidden bg-black sm:flex">
       {/* Plain <img>, not next/image: this src can be a remote Supabase URL
           from the API, and next/image's dev-mode config resolution has a
           confirmed cold-start race that can wrongly reject a valid remote
           host on the very first render after a server restart. A plain
-          <img> never goes through that validation, so it can't fail. */}
+          <img> never goes through that validation, so it can't fail.
+          `loading="lazy"` also means mobile (section hidden below `sm:`)
+          never actually downloads this image — a display:none ancestor
+          keeps it out of the browser's lazy-load trigger entirely, unlike a
+          plain eager <img> which would fetch regardless of CSS visibility. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={image}
         alt="Banzylo lifestyle"
+        loading="lazy"
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div
