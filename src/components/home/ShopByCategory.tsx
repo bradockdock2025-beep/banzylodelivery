@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { ScrollArrowButton } from "@/components/ui/scroll-arrow-button";
 import type { ShopByCategoryTile } from "@/lib/api/shop-by-category";
 
 const SCROLL_AMOUNT = 320;
@@ -36,7 +37,7 @@ export default function ShopByCategory({ tiles }: { tiles: ShopByCategoryTile[] 
 
       <div className="mt-8 flex w-full justify-center">
         <div className="flex min-w-0 max-w-full items-center gap-3 sm:gap-4">
-          <ArrowButton direction="left" onClick={() => scrollBy(-SCROLL_AMOUNT)} />
+          <ScrollArrowButton direction="left" onClick={() => scrollBy(-SCROLL_AMOUNT)} />
 
           <div
             ref={scrollerRef}
@@ -65,42 +66,9 @@ export default function ShopByCategory({ tiles }: { tiles: ShopByCategoryTile[] 
             ))}
           </div>
 
-          <ArrowButton direction="right" onClick={() => scrollBy(SCROLL_AMOUNT)} />
+          <ScrollArrowButton direction="right" onClick={() => scrollBy(SCROLL_AMOUNT)} />
         </div>
       </div>
     </section>
-  );
-}
-
-// Modern minimal carousel arrow: a small floating circle, not a squared box
-// — matches the rounded, soft-shadow affordance used on comparable sites
-// instead of the site's usual sharp-cornered buttons (deliberately
-// different register here, this is a carousel control, not a CTA).
-function ArrowButton({ direction, onClick }: { direction: "left" | "right"; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={direction === "left" ? "Scroll left" : "Scroll right"}
-      className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 shadow-sm transition hover:border-neutral-300 hover:shadow-md sm:flex"
-    >
-      {direction === "left" ? <ChevronLeftIcon /> : <ChevronRightIcon />}
-    </button>
-  );
-}
-
-function ChevronLeftIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  );
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
   );
 }
