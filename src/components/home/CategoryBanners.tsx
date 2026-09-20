@@ -3,8 +3,8 @@ import type { TileApi } from "@/types/api/tile";
 import { resolveCollectionHref } from "@/lib/api/resolve-href";
 
 const FALLBACK_BANNERS = [
-  { label: "Sneakers", href: "/collections/sneakers", image: "/home/banner-sneakers.jpg" },
-  { label: "Apparel", href: "/collections/apparel", image: "/home/banner-apparel.jpg" },
+  { label: "Footwear", href: "/collections/sneakers", image: "/home/bz-shoes-2.png" },
+  { label: "Clothing", href: "/collections/apparel", image: "/home/banner-apparel.jpg" },
   { label: "Accessories", href: "/collections/accessories", image: "/home/banner-accessories.jpg" },
 ];
 
@@ -13,6 +13,15 @@ interface Banner {
   href: string;
   image: string;
 }
+
+// The API's tile.title ("Sneakers"/"Apparel") doesn't match the storefront's
+// display copy — same override-not-source pattern as Header.tsx's
+// NAV_LABEL_OVERRIDES for the exact same category pair. Only the label
+// shown changes; the slug used to resolve the href stays the API's own.
+const LABEL_OVERRIDES: Record<string, string> = {
+  sneakers: "Footwear",
+  apparel: "Clothing",
+};
 
 // tile.href from the API points at its own /products?categoryId= scheme, not
 // this app's routes — resolve by tile.title against our known local
@@ -23,7 +32,9 @@ function toBanners(tiles: TileApi[]): Banner[] {
     .sort((a, b) => a.position - b.position)
     .flatMap((tile) => {
       const href = resolveCollectionHref(tile.title);
-      return href ? [{ label: tile.title, href, image: tile.imageSrc }] : [];
+      if (!href) return [];
+      const label = LABEL_OVERRIDES[tile.title.trim().toLowerCase()] ?? tile.title;
+      return [{ label, href, image: tile.imageSrc }];
     });
 }
 
