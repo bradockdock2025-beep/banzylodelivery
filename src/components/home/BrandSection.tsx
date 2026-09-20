@@ -17,19 +17,16 @@ export default function BrandSection({
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-      <h2 className="text-center text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
-        {heading}
-      </h2>
-      <div className="mt-10">
-        <HomeProductGrid products={products} columns={6} />
-      </div>
-      <div className="mt-8 flex justify-center">
-        <Link
-          href={viewAllHref}
-          className="border border-black px-6 py-3 text-xs font-semibold uppercase tracking-wide hover:bg-black hover:text-white"
-        >
-          View All
+      {/* Same header row as MensCollection/WomensCollection/TopsSweatshirts —
+          heading left, minimal "View All →" link right, no border/box. */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-900">{heading}</h2>
+        <Link href={viewAllHref} className="text-xs font-medium text-neutral-500 hover:text-black">
+          View All →
         </Link>
+      </div>
+      <div className="mt-6">
+        <HomeProductGrid products={products} columns={6} />
       </div>
     </section>
   );
