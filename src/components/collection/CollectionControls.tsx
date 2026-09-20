@@ -5,7 +5,7 @@ import type { CatalogSort } from "@/lib/catalog-query";
 
 export type GridDensity = 2 | 3 | "list";
 
-const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
+export const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
   { value: "featured", label: "Featured" },
   { value: "newest", label: "Newest" },
   { value: "price_asc", label: "Price: Low to High" },
@@ -25,11 +25,19 @@ export default function CollectionControls({
   onDensityChange,
   sort,
   onSortChange,
+  onOpenFilterSheet,
+  onOpenSortSheet,
 }: {
   density: GridDensity;
   onDensityChange: (density: GridDensity) => void;
   sort?: CatalogSort;
   onSortChange?: (sort: CatalogSort) => void;
+  /** Mobile only (below lg) — opens the bottom sheets CollectionBody owns.
+   * Optional: when absent (MockCollectionBody.tsx, out of scope for the
+   * mobile sheet work — PLANO-MOBILE-FILTRO-SORT-COLLECTION.md), this
+   * component keeps its original unconditional behavior instead. */
+  onOpenFilterSheet?: () => void;
+  onOpenSortSheet?: () => void;
 }) {
   const [sortOpen, setSortOpen] = useState(false);
   const [uncontrolledSort, setUncontrolledSort] = useState<CatalogSort>("featured");
@@ -43,10 +51,38 @@ export default function CollectionControls({
     else setUncontrolledSort(value);
   }
 
+  // Only the real CollectionBody.tsx passes these — MockCollectionBody.tsx
+  // (legacy/mock brand pages, out of scope) keeps the original unconditional
+  // desktop-style layout at every width instead.
+  const hasMobileSheets = Boolean(onOpenFilterSheet && onOpenSortSheet);
+
   return (
     <div className="mx-auto max-w-7xl border-b border-neutral-200 px-4 py-4 sm:px-6">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 text-neutral-400">
+        {/* Mobile: Filter + Sort trigger buttons, side by side — opens the
+            bottom sheets CollectionBody owns. Grid-density switching isn't
+            in the mobile reference layout, so it's desktop-only here. */}
+        {hasMobileSheets && (
+          <div className="flex w-full items-center justify-between lg:hidden">
+            <button
+              type="button"
+              onClick={onOpenFilterSheet}
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-neutral-900"
+            >
+              <FilterIcon />
+              Filter
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSortSheet}
+              className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-900"
+            >
+              Sort · {activeSort.label}
+            </button>
+          </div>
+        )}
+
+        <div className={`items-center gap-3 text-neutral-400 ${hasMobileSheets ? "hidden lg:flex" : "flex"}`}>
           <button
             aria-label="Large grid"
             onClick={() => onDensityChange(2)}
@@ -70,7 +106,7 @@ export default function CollectionControls({
           </button>
         </div>
 
-        <div className="relative">
+        <div className={`relative ${hasMobileSheets ? "hidden lg:block" : "block"}`}>
           <button
             onClick={() => setSortOpen((v) => !v)}
             aria-expanded={sortOpen}
@@ -97,6 +133,14 @@ export default function CollectionControls({
         </div>
       </div>
     </div>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
   );
 }
 

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CollectionHeader, { type BreadcrumbNode } from "./CollectionHeader";
 import CollectionControls, { type GridDensity } from "./CollectionControls";
 import FilterSidebar from "./FilterSidebar";
+import MobileFilterSheet from "./MobileFilterSheet";
+import MobileSortSheet from "./MobileSortSheet";
 import InfiniteScrollSentinel from "./InfiniteScrollSentinel";
 import ProductGrid from "@/components/product/ProductGrid";
 import { useCatalogCache } from "@/components/providers/CatalogCacheProvider";
@@ -97,6 +99,8 @@ export default function CollectionBody({
 }) {
   const [density, setDensity] = useState<GridDensity>(3);
   const [filterState, setFilterState] = useState<LocalFilterState>(initialState);
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [isSortSheetOpen, setIsSortSheetOpen] = useState(false);
   const [dataset, setDataset] = useState<CategoryDataset>({
     categoryId,
     title: categoryTitle,
@@ -287,6 +291,25 @@ export default function CollectionBody({
       <CollectionControls
         density={density}
         onDensityChange={setDensity}
+        sort={filterState.sort}
+        onSortChange={handleSortChange}
+        onOpenFilterSheet={() => setIsFilterSheetOpen(true)}
+        onOpenSortSheet={() => setIsSortSheetOpen(true)}
+      />
+
+      <MobileFilterSheet
+        isOpen={isFilterSheetOpen}
+        onClose={() => setIsFilterSheetOpen(false)}
+        filters={workingFilters}
+        categoryOptions={categoryOptions}
+        activeCategoryId={dataset.categoryId}
+        appliedFilterState={filterState}
+        onApply={setFilterState}
+        onSelectSubcategory={handleSelectSubcategory}
+      />
+      <MobileSortSheet
+        isOpen={isSortSheetOpen}
+        onClose={() => setIsSortSheetOpen(false)}
         sort={filterState.sort}
         onSortChange={handleSortChange}
       />
