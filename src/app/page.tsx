@@ -2,23 +2,44 @@ import Hero from "@/components/home/Hero";
 import BrandLogoStrip from "@/components/home/BrandLogoStrip";
 import NewArrivals from "@/components/home/NewArrivals";
 import CategoryBanners from "@/components/home/CategoryBanners";
+import ShopByCategory from "@/components/home/ShopByCategory";
+import MensCollection from "@/components/home/MensCollection";
+import WomensCollection from "@/components/home/WomensCollection";
+import TopsSweatshirts from "@/components/home/TopsSweatshirts";
 import BrandSection from "@/components/home/BrandSection";
 import AboutSection from "@/components/home/AboutSection";
 import CollectionsPrefetch from "@/components/home/CollectionsPrefetch";
 import { getHero, getTiles } from "@/lib/api/homepage";
 import { getNewArrivals } from "@/lib/api/new-arrivals";
 import { getBrandCarousels } from "@/lib/api/brand-carousels";
+import { getShopByCategoryTiles } from "@/lib/api/shop-by-category";
+import { getMensCollection } from "@/lib/api/mens-collection";
+import { getWomensCollection } from "@/lib/api/womens-collection";
+import { getTopsSweatshirts } from "@/lib/api/tops-sweatshirts";
 import { CURATED_BRAND_SECTIONS } from "@/data/curated-brands";
 // "About" has no backend endpoint (guide §12) — still served from the
 // original real-content JSON, unlike every other section on this page.
 import { getAboutSection } from "@/lib/home-featured";
 
 export default async function Home() {
-  const [hero, tiles, newArrivals, brandCarousels] = await Promise.all([
+  const [
+    hero,
+    tiles,
+    newArrivals,
+    brandCarousels,
+    shopByCategoryTiles,
+    mensCollection,
+    womensCollection,
+    topsSweatshirts,
+  ] = await Promise.all([
     getHero(),
     getTiles("categorias-destaque"),
     getNewArrivals(),
     getBrandCarousels(CURATED_BRAND_SECTIONS),
+    getShopByCategoryTiles(),
+    getMensCollection(),
+    getWomensCollection(),
+    getTopsSweatshirts(),
   ]);
 
   const about = getAboutSection();
@@ -36,6 +57,10 @@ export default async function Home() {
         ]}
       />
       <CategoryBanners tiles={tiles} />
+      <ShopByCategory tiles={shopByCategoryTiles} />
+      <MensCollection products={mensCollection} />
+      <WomensCollection products={womensCollection} />
+      <TopsSweatshirts products={topsSweatshirts} />
       {CURATED_BRAND_SECTIONS.map((section) => (
         <BrandSection
           key={section.slug}
