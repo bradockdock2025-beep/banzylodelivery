@@ -3,9 +3,11 @@ import BrandLogoStrip from "@/components/home/BrandLogoStrip";
 import NewArrivals from "@/components/home/NewArrivals";
 import CategoryBanners from "@/components/home/CategoryBanners";
 import ShopByCategory from "@/components/home/ShopByCategory";
+import NewSeasonBanner from "@/components/home/NewSeasonBanner";
 import MensCollection from "@/components/home/MensCollection";
 import WomensCollection from "@/components/home/WomensCollection";
 import TopsSweatshirts from "@/components/home/TopsSweatshirts";
+import BrandCollectionBanners from "@/components/home/BrandCollectionBanners";
 import BrandSection from "@/components/home/BrandSection";
 import AboutSection from "@/components/home/AboutSection";
 import CollectionsPrefetch from "@/components/home/CollectionsPrefetch";
@@ -49,6 +51,7 @@ export default async function Home() {
       <CollectionsPrefetch />
       <Hero hero={hero} />
       <BrandLogoStrip />
+      <ShopByCategory tiles={shopByCategoryTiles} />
       <NewArrivals
         tabs={[
           { key: "apparel", label: "Apparel", ...newArrivals.apparel },
@@ -57,10 +60,11 @@ export default async function Home() {
         ]}
       />
       <CategoryBanners tiles={tiles} />
-      <ShopByCategory tiles={shopByCategoryTiles} />
-      <MensCollection products={mensCollection} />
       <WomensCollection products={womensCollection} />
+      <BrandCollectionBanners />
+      <MensCollection products={mensCollection} />
       <TopsSweatshirts products={topsSweatshirts} />
+      <NewSeasonBanner />
       {CURATED_BRAND_SECTIONS.map((section) => (
         <BrandSection
           key={section.slug}
