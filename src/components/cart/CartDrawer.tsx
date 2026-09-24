@@ -9,6 +9,7 @@ import type { CartLineVM } from "@/types/view/cart";
 // Slide-out cart, matching CartCodebase.htm (right drawer, "Cart" header,
 // line items with brand / name / price / variant / qty stepper / remove,
 // footer "Taxes and shipping calculated at checkout" + Checkout button).
+// footer exemplo
 export default function CartDrawer() {
   const {
     cart,
