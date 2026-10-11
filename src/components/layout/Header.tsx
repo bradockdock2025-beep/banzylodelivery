@@ -36,7 +36,7 @@ const FALLBACK_CATEGORY_ITEMS: NavItem[] = [
 // No "Locations" entry — Banzylo is 100% online, sem loja física.
 const STATIC_NAV_ITEMS: NavItem[] = [
   { label: "Contact", href: "/contact" },
-  { label: "Sell", href: "https://model-r.lovable.app/hypmiami", external: true },
+  { label: "Sell", href: "/sell" },
   { label: "Inquire", href: "/inquire" },
 ];
 

@@ -55,6 +55,30 @@ export async function createGuestOrder(
   };
 }
 
+// Converts an accepted offer into a real guest order (GUIA-INTEGRACAO-OFERTAS.md
+// §6.1) — header is `x-offer-token`, NOT `x-cart-token` (this bypasses the
+// cart entirely, the offer's own variant/price is the only line item).
+// Response shape is identical to createGuestOrder's.
+export async function createGuestOrderFromOffer(
+  offerId: string,
+  guestOfferToken: string,
+  input: { phone: string; country: string; locale?: string }
+): Promise<CreateGuestOrderVM> {
+  const api = await apiFetch<CreateGuestOrderApi>("/orders/guest/from-offer", {
+    method: "POST",
+    headers: { "x-offer-token": guestOfferToken },
+    body: JSON.stringify({ offerId, ...input }),
+    revalidate: false,
+  });
+  return {
+    orderId: api.orderId,
+    orderNumber: api.orderNumber,
+    guestToken: api.guestToken,
+    clientSecret: api.clientSecret,
+    publishableKey: api.publishableKey,
+  };
+}
+
 export async function getGuestOrder(orderId: string, guestToken: string): Promise<GuestOrderVM> {
   const api = await apiFetch<GuestOrderApi>(
     `/orders/guest/${orderId}?token=${encodeURIComponent(guestToken)}`,
@@ -74,7 +98,7 @@ export async function getGuestOrder(orderId: string, guestToken: string): Promis
     })),
     subtotal: Number(api.subtotal),
     shippingAmount: Number(api.shippingAmount),
-    totalAmount: Number(api.totalAmount),
+    totalAmount: Number(api.total ?? api.totalAmount),
     country: api.shippingAddress?.country ?? "",
     paymentStatus: api.payment?.status ?? null,
     createdAt: api.createdAt,

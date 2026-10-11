@@ -14,8 +14,8 @@ export interface ProductVariantVM {
   available: boolean;
   availableQuantity: number;
   purchaseMode: "normal" | "presale" | "sold_out" | "presale_sold_out" | string;
-  /** The half after "/" in variant.title ("S / New" -> "New"); null when title has no condition. */
-  condition: string | null;
+  /** Gates the "Make Offer" button — see GUIA-INTEGRACAO-OFERTAS.md §0. */
+  offerEnabled: boolean;
 }
 
 export interface ProductFacetVM {
@@ -40,7 +40,13 @@ export interface ProductDetailVM {
   /** min compareAtPrice across active variants, or null when none is discounted. */
   compareAtPriceFrom: number | null;
   variants: ProductVariantVM[];
-  /** Product-scoped facets, e.g. { key: "garment_type", name: "Style", label: "Sweatpants" }. */
+  /** Product-scoped facets, e.g. { key: "garment_type", name: "Style", label: "Sweatpants" }.
+   * Excludes "condition" — that one gets its own field below. */
   productFacets: ProductFacetVM[];
+  /** "New" | "Like New" | "Used – Good" | "Used – Fair" — product-scoped facet
+   * (RELATORIO-FRONTEND-VENDA-CONDICAO-PRODUTO-2026-10-11.md), same label the
+   * admin set, not derived from variant.title. Null until the backend's
+   * migration backfills every product (pending as of that report). */
+  condition: string | null;
   inStock: boolean;
 }

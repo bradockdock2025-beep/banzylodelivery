@@ -74,6 +74,10 @@ export interface ProductVariantApi {
   availableQuantity: number;
   isAvailable: boolean;
   purchaseMode: "normal" | "presale" | "sold_out" | "presale_sold_out" | string;
+  /** Make Offer gate (GUIA-INTEGRACAO-OFERTAS.md §0) — confirmed live present
+   * on every variant as of 2026-09-28, default false until an admin turns it
+   * on per variant. */
+  offerEnabled: boolean;
 }
 
 export interface ProductImageApi {

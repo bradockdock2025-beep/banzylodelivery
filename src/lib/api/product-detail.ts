@@ -24,13 +24,6 @@ function sizeFacetOf(variant: ProductVariantApi): { label: string; key: string }
   return link ? { label: link.facetValue.label, key: link.facetValue.facet.key } : null;
 }
 
-// "S / New" -> "New" ; "42" or null -> null
-function conditionOf(title: string | null): string | null {
-  if (!title || !title.includes("/")) return null;
-  const tail = title.split("/").pop()?.trim();
-  return tail ? tail : null;
-}
-
 function toVariantVM(v: ProductVariantApi): ProductVariantVM {
   const size = sizeFacetOf(v);
   return {
@@ -42,7 +35,7 @@ function toVariantVM(v: ProductVariantApi): ProductVariantVM {
     available: v.isAvailable,
     availableQuantity: v.availableQuantity,
     purchaseMode: v.purchaseMode,
-    condition: conditionOf(v.title),
+    offerEnabled: v.offerEnabled,
   };
 }
 
@@ -57,11 +50,19 @@ function toProductDetailVM(api: ProductDetailApi): ProductDetailVM {
     .filter((n): n is number => n != null && n > 0);
   const compareAtPriceFrom = compareAtPrices.length > 0 ? Math.min(...compareAtPrices) : null;
 
-  const productFacets: ProductFacetVM[] = api.facetValues.map((fv) => ({
-    key: fv.facetValue.facet.key,
-    name: fv.facetValue.facet.name,
-    label: fv.facetValue.label,
-  }));
+  // "Condition" is a product-scoped facet like Style/Gender
+  // (RELATORIO-FRONTEND-VENDA-CONDICAO-PRODUTO-2026-10-11.md) — pulled out of
+  // the generic list into its own field (dedicated, non-pickable display next
+  // to Size on the PDP) instead of being just another "Key: Value" in the
+  // facts line.
+  const conditionFacet = api.facetValues.find((fv) => fv.facetValue.facet.key === "condition");
+  const productFacets: ProductFacetVM[] = api.facetValues
+    .filter((fv) => fv.facetValue.facet.key !== "condition")
+    .map((fv) => ({
+      key: fv.facetValue.facet.key,
+      name: fv.facetValue.facet.name,
+      label: fv.facetValue.label,
+    }));
 
   return {
     id: api.id,
@@ -77,6 +78,7 @@ function toProductDetailVM(api: ProductDetailApi): ProductDetailVM {
     compareAtPriceFrom,
     variants,
     productFacets,
+    condition: conditionFacet?.facetValue.label ?? null,
     inStock: variants.some((v) => v.available),
   };
 }

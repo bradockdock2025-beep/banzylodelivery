@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { ProductDetailVM } from "@/types/view/product-detail";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useCart } from "@/components/providers/CartProvider";
 import ProductInfoAccordions from "./ProductInfoAccordions";
+import MakeOfferModal from "./MakeOfferModal";
 
 // Right column of the product detail page. All product data comes from the
 // API (ProductDetailVM); the size selector is variant-driven and holds the
@@ -40,15 +41,10 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
     variants.length === 1 ? variants[0].id : ""
   );
   const [quantity, setQuantity] = useState(1);
+  const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
 
   const selected = variants.find((v) => v.id === variantId) ?? null;
   const canAddToCart = !!selected && selected.available && selected.purchaseMode === "normal";
-
-  const conditions = useMemo(() => {
-    const found = [...new Set(variants.map((v) => v.condition).filter((c): c is string => !!c))];
-    return found.length > 0 ? found : ["New"];
-  }, [variants]);
-  const [condition, setCondition] = useState(conditions[0]);
 
   const price = selected?.price ?? product.priceFrom;
   const compareAt = selected?.compareAtPrice ?? product.compareAtPriceFrom;
@@ -101,7 +97,7 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
             </Select>
           </div>
 
-          <ConditionSelect conditions={conditions} value={condition} onChange={setCondition} />
+          {product.condition && <ConditionDisplay value={product.condition} />}
         </div>
       )}
 
@@ -144,9 +140,9 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
         </div>
       </div>
 
-      {!hasSizes && (
+      {!hasSizes && product.condition && (
         <div className="mt-6 flex gap-4">
-          <ConditionSelect conditions={conditions} value={condition} onChange={setCondition} />
+          <ConditionDisplay value={product.condition} />
         </div>
       )}
 
@@ -160,6 +156,15 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
       </button>
       {hasSizes && !variantId && (
         <p className="mt-2 text-xs text-neutral-500">Select a size to add to cart.</p>
+      )}
+      {selected?.offerEnabled && (
+        <button
+          type="button"
+          onClick={() => setIsOfferModalOpen(true)}
+          className="mt-3 w-full border border-neutral-900 bg-white px-6 py-4 text-xs font-semibold uppercase tracking-[0.1em] text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white"
+        >
+          Make an Offer
+        </button>
       )}
       <button
         type="button"
@@ -180,34 +185,27 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
       </p>
 
       <ProductInfoAccordions />
+
+      {selected?.offerEnabled && (
+        <MakeOfferModal
+          isOpen={isOfferModalOpen}
+          onClose={() => setIsOfferModalOpen(false)}
+          productName={product.name}
+          variant={selected}
+        />
+      )}
     </div>
   );
 }
 
-function ConditionSelect({
-  conditions,
-  value,
-  onChange,
-}: {
-  conditions: string[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
+// Condition is a fixed attribute of the variant (new/used/etc.), not
+// something a shopper picks — show it only when the variant actually has
+// one, as plain text matching the Size trigger's box, never a <select>.
+function ConditionDisplay({ value }: { value: string }) {
   return (
     <div>
       <label className={FIELD_LABEL}>Condition:</label>
-      <Select value={value} onValueChange={(v) => onChange(v ?? conditions[0])}>
-        <SelectTrigger className={SELECT_CONTROL}>
-          <SelectValue placeholder="Select condition" />
-        </SelectTrigger>
-        <SelectContent>
-          {conditions.map((c) => (
-            <SelectItem key={c} value={c}>
-              {c}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className={`${SELECT_CONTROL} flex items-center justify-center border`}>{value}</div>
     </div>
   );
 }

@@ -70,7 +70,9 @@ export interface GuestOrderApi {
   items: GuestOrderItemApi[];
   subtotal: string;
   shippingAmount: string;
-  totalAmount: string;
+  /** Detail endpoint may send `total` (number) instead of `totalAmount` (string) — read both. */
+  totalAmount?: string;
+  total?: number;
   shippingAddress: GuestOrderShippingAddressApi;
   payment: GuestOrderPaymentApi | null;
   createdAt: string;

@@ -39,6 +39,20 @@ import {
   deleteAddress as deleteAddressApi,
   type AddressInput,
 } from "@/lib/api/customer-account";
+import {
+  createCustomerOffer as createCustomerOfferApi,
+  getCustomerOffer as getCustomerOfferApi,
+} from "@/lib/api/customer-offer";
+import {
+  createCustomerOrderFromOffer as createCustomerOrderFromOfferApi,
+  createCustomerOrderFromCart as createCustomerOrderFromCartApi,
+  confirmCodPayment as confirmCodPaymentApi,
+  resendCodPayment as resendCodPaymentApi,
+  payCustomerOrder as payCustomerOrderApi,
+  getCustomerOrder as getCustomerOrderApi,
+} from "@/lib/api/customer-orders";
+import type { CreateCustomerOfferVM, OfferVM } from "@/types/view/offer";
+import type { CustomerOrderVM, CheckoutCartVM } from "@/types/view/customer-order";
 import { ApiError } from "@/lib/api/http";
 import { hasLoggedInHint, setLoggedInHint, clearLoggedInHint } from "@/lib/customer-session";
 
@@ -89,6 +103,41 @@ export interface CustomerAuthContextValue {
   updateAddress: (id: string, patch: Partial<AddressInput>) => Promise<AddressVM | null>;
   deleteAddress: (id: string) => Promise<boolean>;
 
+  // Make Offer, logged-in customer (GUIA-INTEGRACAO-OFERTAS.md §2/§3/§6.2).
+  // OFFER_ALREADY_PENDING carries the existing offer's id in the error body's
+  // `details` — surfaced here as `{ alreadyPending, offerId }` (extracted
+  // from the raw ApiError before it's collapsed into the shared `error`
+  // string) so the caller can redirect straight to it instead of a dead end.
+  // ⚠️ The guide (§2) says the id is "nos detalhes" but never shows the exact
+  // JSON key — assumed `offerId` (matches every other offer id field name in
+  // this same guide). Couldn't verify live (needs a logged-in session with an
+  // already-pending offer) — if the real key differs, this falls through to
+  // `null` (normal error message shown) instead of throwing, so it fails safe.
+  createOffer: (
+    input: { variantId: string; offeredPrice: number }
+  ) => Promise<CreateCustomerOfferVM | { alreadyPending: true; offerId: string } | null>;
+  getOffer: (offerId: string) => Promise<OfferVM | null>;
+  /** Runs POST .../from-offer + POST .../payment back to back — callers only ever see one Stripe-ready result. */
+  convertOfferToOrder: (input: { offerId: string; addressId: string }) => Promise<{
+    orderId: string;
+    orderNumber: string;
+    clientSecret: string;
+    publishableKey: string;
+  } | null>;
+  /** Cart checkout for a logged-in customer. Stripe: creates the order + PaymentIntent. COD: creates the order and emails a code. */
+  checkoutCart: (input: { cartToken: string; addressId: string; paymentMethod: "stripe" | "cod" }) => Promise<CheckoutCartVM | null>;
+  /** COD step 2. Wrong codes are returned (not thrown) so the UI can show attempts left. */
+  confirmCod: (orderId: string, code: string) => Promise<
+    | { ok: true }
+    | { ok: false; code: string | null; attemptsRemaining: number | null }
+  >;
+  /** COD: generate + email a new code. `cooldownSeconds` set when rate-limited. */
+  resendCod: (orderId: string) => Promise<
+    | { ok: true; expiresAt: string }
+    | { ok: false; cooldownSeconds: number | null }
+  >;
+  getOrder: (orderId: string) => Promise<CustomerOrderVM | null>;
+
   clearError: () => void;
 }
 
@@ -107,6 +156,12 @@ const ERROR_COPY: Record<string, string> = {
   EMAIL_VERIFICATION_REQUIRED: "Please verify your email first.",
   EMAIL_IN_USE: "This email is already in use by another account.",
   TOKEN_INVALID: "This link has expired or was already used.",
+  OFFER_NOT_ALLOWED: "This item isn't accepting offers right now.",
+  OFFER_ALREADY_PENDING: "You already have an offer in progress for this item.",
+  OFFER_NOT_ACCEPTED: "This offer hasn't been accepted yet.",
+  OFFER_EXPIRED: "This offer has expired.",
+  SHIPPING_ADDRESS_REQUIRED: "Please choose a shipping address.",
+  ADDRESS_NOT_FOUND: "That address couldn't be found on your account.",
 };
 
 function messageFor(err: unknown): string {
@@ -493,6 +548,155 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     [callAuthed]
   );
 
+  const createOffer = useCallback(
+    async (input: { variantId: string; offeredPrice: number }) => {
+      setIsBusy(true);
+      setError(null);
+      try {
+        return await callAuthed((token) => createCustomerOfferApi(token, input));
+      } catch (err) {
+        setError(messageFor(err));
+        if (
+          err instanceof ApiError &&
+          err.code === "OFFER_ALREADY_PENDING" &&
+          err.details &&
+          typeof err.details === "object" &&
+          "offerId" in err.details &&
+          typeof (err.details as { offerId: unknown }).offerId === "string"
+        ) {
+          return { alreadyPending: true as const, offerId: (err.details as { offerId: string }).offerId };
+        }
+        return null;
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [callAuthed]
+  );
+
+  const getOffer = useCallback(
+    async (offerId: string) => {
+      setError(null);
+      try {
+        return await callAuthed((token) => getCustomerOfferApi(token, offerId));
+      } catch (err) {
+        setError(messageFor(err));
+        return null;
+      }
+    },
+    [callAuthed]
+  );
+
+  const convertOfferToOrder = useCallback(
+    async (input: { offerId: string; addressId: string }) => {
+      setIsBusy(true);
+      setError(null);
+      try {
+        const created = await callAuthed((token) => createCustomerOrderFromOfferApi(token, input));
+        const paid = await callAuthed((token) => payCustomerOrderApi(token, created.orderId));
+        return {
+          orderId: paid.orderId,
+          orderNumber: paid.orderNumber,
+          clientSecret: paid.clientSecret,
+          publishableKey: paid.publishableKey,
+        };
+      } catch (err) {
+        setError(messageFor(err));
+        return null;
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [callAuthed]
+  );
+
+  // Cart checkout. Stripe = create order, then PaymentIntent (same two-step as
+  // convertOfferToOrder). COD = create order only; the code is confirmed later
+  // via confirmCod. The cart token comes from the caller (CartProvider owns it).
+  const checkoutCart = useCallback(
+    async (input: { cartToken: string; addressId: string; paymentMethod: "stripe" | "cod" }) => {
+      setIsBusy(true);
+      setError(null);
+      try {
+        const created = await callAuthed((token) =>
+          createCustomerOrderFromCartApi(token, input.cartToken, {
+            addressId: input.addressId,
+            paymentMethod: input.paymentMethod,
+          })
+        );
+        if (created.paymentMethod === "cod") {
+          return { orderId: created.orderId, orderNumber: created.orderNumber, paymentMethod: "cod" as const, codExpiresAt: created.codExpiresAt };
+        }
+        const paid = await callAuthed((token) => payCustomerOrderApi(token, created.orderId));
+        return {
+          orderId: paid.orderId,
+          orderNumber: paid.orderNumber,
+          paymentMethod: "stripe" as const,
+          clientSecret: paid.clientSecret,
+          publishableKey: paid.publishableKey,
+        };
+      } catch (err) {
+        setError(messageFor(err));
+        return null;
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [callAuthed]
+  );
+
+  // Wrong codes and cooldowns are expected outcomes, so they're returned to the
+  // caller instead of being written to the shared error banner.
+  const confirmCod = useCallback(
+    async (orderId: string, code: string) => {
+      try {
+        await callAuthed((token) => confirmCodPaymentApi(token, orderId, code));
+        return { ok: true as const };
+      } catch (err) {
+        if (err instanceof ApiError) {
+          const attempts = (err.details as { attemptsRemaining?: unknown } | undefined)?.attemptsRemaining;
+          return {
+            ok: false as const,
+            code: err.code ?? null,
+            attemptsRemaining: typeof attempts === "number" ? attempts : null,
+          };
+        }
+        throw err;
+      }
+    },
+    [callAuthed]
+  );
+
+  const resendCod = useCallback(
+    async (orderId: string) => {
+      try {
+        const res = await callAuthed((token) => resendCodPaymentApi(token, orderId));
+        return { ok: true as const, expiresAt: res.expiresAt };
+      } catch (err) {
+        if (err instanceof ApiError && err.code === "RESEND_COOLDOWN") {
+          const match = /(\d+)\s*s/.exec(err.message);
+          return { ok: false as const, cooldownSeconds: match ? Number(match[1]) : null };
+        }
+        if (err instanceof ApiError) return { ok: false as const, cooldownSeconds: null };
+        throw err;
+      }
+    },
+    [callAuthed]
+  );
+
+  const getOrder = useCallback(
+    async (orderId: string) => {
+      setError(null);
+      try {
+        return await callAuthed((token) => getCustomerOrderApi(token, orderId));
+      } catch (err) {
+        setError(messageFor(err));
+        return null;
+      }
+    },
+    [callAuthed]
+  );
+
   const clearError = useCallback(() => setError(null), []);
 
   const value = useMemo<CustomerAuthContextValue>(
@@ -522,6 +726,13 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       createAddress,
       updateAddress,
       deleteAddress,
+      createOffer,
+      getOffer,
+      convertOfferToOrder,
+      checkoutCart,
+      confirmCod,
+      resendCod,
+      getOrder,
       clearError,
     }),
     [
@@ -550,6 +761,13 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       createAddress,
       updateAddress,
       deleteAddress,
+      createOffer,
+      getOffer,
+      convertOfferToOrder,
+      checkoutCart,
+      confirmCod,
+      resendCod,
+      getOrder,
       clearError,
     ]
   );
