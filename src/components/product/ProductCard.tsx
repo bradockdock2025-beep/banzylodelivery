@@ -141,6 +141,7 @@ export default function ProductCard({
         price={product.priceFrom}
         compareAt={product.compareAtPrice}
         discountPercent={product.discountPercent}
+        condition={product.condition}
         size={compact ? "sm" : "md"}
         className={compact ? "mt-0.5" : "mt-1"}
       />

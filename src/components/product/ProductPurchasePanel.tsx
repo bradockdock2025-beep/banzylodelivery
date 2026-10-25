@@ -97,7 +97,19 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
         </p>
       )}
 
-      <ProductPriceRow price={price} compareAt={compareAt} discountPercent={discountPercent} size="lg" className="mt-4" />
+      <ProductPriceRow
+        price={price}
+        compareAt={compareAt}
+        discountPercent={discountPercent}
+        condition={product.condition}
+        size="lg"
+        className="mt-4"
+      />
+      {product.condition?.grade && (
+        <p className="mt-1.5 text-sm text-neutral-600">
+          Estado: <span className="font-semibold text-ink">{product.condition.grade}</span>
+        </p>
+      )}
 
       <div className="mt-8">
         <VariantPicker
@@ -110,12 +122,6 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
           shakeKey={shakeKey}
         />
       </div>
-
-      {product.condition && (
-        <p className="mt-6 text-sm text-neutral-600">
-          Condição: <span className="font-semibold text-ink">{product.condition}</span>
-        </p>
-      )}
 
       <div className="mt-6">
         <p className="text-sm text-neutral-600">Quantidade</p>

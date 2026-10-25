@@ -6,7 +6,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { getMenu } from "@/lib/api/navigation";
 import { getTopBar } from "@/lib/api/topbar";
-import { getMainNav } from "@/lib/api/main-nav";
+import { getMainNav, withMenuShortcuts } from "@/lib/api/main-nav";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "@/lib/locale";
 import { CatalogCacheProvider } from "@/components/providers/CatalogCacheProvider";
 import { CartProvider } from "@/components/providers/CartProvider";
@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <CatalogCacheProvider>
           <CustomerAuthProvider>
             <CartProvider>
-              <Header menu={menu} topBar={topBar} mainNav={mainNav} locale={locale} />
+              <Header menu={menu} topBar={topBar} mainNav={withMenuShortcuts(mainNav, menu)} locale={locale} />
               <main className="flex-1">{children}</main>
               <Footer />
               <CartDrawer />

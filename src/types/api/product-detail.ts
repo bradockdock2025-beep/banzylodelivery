@@ -4,6 +4,8 @@
 // Components never import these — src/lib/api/product-detail.ts adapts them
 // into the view-models in src/types/view/product-detail.ts.
 
+import type { ProductConditionApi } from "./catalog";
+
 // --- GET /products/slug/:slug  and  GET /products/:id -----------------------
 
 export interface ProductFacetRefApi {
@@ -147,6 +149,8 @@ export interface ProductDetailApi {
   /** Same values as the listing card (GUIA_FRONTEND_SUPER_OFERTAS.md §3). */
   deal?: { campaign: string; endsAt: string | null } | null;
   discountPercent?: number;
+  /** Same object as the listing card (GUIA_FRONTEND_CONDICAO_E_FARDO.md §1). */
+  condition?: ProductConditionApi;
 }
 
 export interface ProductSiblingsApi {

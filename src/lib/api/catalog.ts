@@ -3,10 +3,11 @@ import { REVALIDATE } from "./config";
 import { buildCatalogQueryString, type CatalogQueryParams } from "@/lib/catalog-query";
 import type {
   CatalogFiltersResponseApi,
+  ProductConditionApi,
   ProductListItemApi,
   ProductsResponseApi,
 } from "@/types/api/catalog";
-import type { ProductCardVM } from "@/types/view/product-card";
+import type { ProductCardVM, ProductConditionVM } from "@/types/view/product-card";
 import type { CatalogFiltersVM } from "@/types/view/catalog-filters";
 
 export interface ProductListResult {
@@ -36,7 +37,15 @@ export function toProductCardVM(item: ProductListItemApi): ProductCardVM {
     variantCount: item.variantCount,
     defaultVariantId: item.defaultVariantId ?? null,
     deal: item.deal ?? null,
+    condition: toConditionVM(item.condition),
   };
+}
+
+// Shared by every card adapter and the PDP so the badge reads the same
+// everywhere (GUIA_FRONTEND_CONDICAO_E_FARDO.md §1).
+export function toConditionVM(api: ProductConditionApi | null | undefined): ProductConditionVM | null {
+  if (!api?.badge) return null;
+  return { badge: api.badge, isUsed: api.value === "used", grade: api.grade ?? null };
 }
 
 // GET /products — the grid. Same params object also drives getCatalogFilters

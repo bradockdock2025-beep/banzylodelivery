@@ -108,6 +108,7 @@ export default function QuickViewModal({
               price={product.priceFrom}
               compareAt={product.compareAtPrice}
               discountPercent={product.discountPercent}
+              condition={product.condition}
               size="lg"
               className="mt-3"
             />

@@ -12,6 +12,9 @@ import type {
   ProductFacetVM,
 } from "@/types/view/product-detail";
 import type { ProductCardVM } from "@/types/view/product-card";
+import { toConditionVM } from "./catalog";
+
+const CONDITION_FACET_KEYS = new Set(["condition", "used_grade", "origin"]);
 
 // PRODUCT-DETAIL-INTEGRACAO/PLANO-INTEGRACAO-PRODUCT-DETAIL.md — the PDP's
 // data always comes from the API (no mock). `revalidate` reuses the
@@ -64,14 +67,11 @@ function toProductDetailVM(api: ProductDetailApi): ProductDetailVM {
     .filter((n): n is number => n != null && n > 0);
   const compareAtPriceFrom = compareAtPrices.length > 0 ? Math.min(...compareAtPrices) : null;
 
-  // "Condition" is a product-scoped facet like Style/Gender
-  // (RELATORIO-FRONTEND-VENDA-CONDICAO-PRODUTO-2026-10-11.md) — pulled out of
-  // the generic list into its own field (dedicated, non-pickable display next
-  // to Size on the PDP) instead of being just another "Key: Value" in the
-  // facts line.
-  const conditionFacet = api.facetValues.find((fv) => fv.facetValue.facet.key === "condition");
+  // Condition now arrives structured in `api.condition` (badge + grade), so
+  // its facets are left out of the "Key: Value" facts line to avoid saying
+  // "Usado"/"Fardo" twice.
   const productFacets: ProductFacetVM[] = api.facetValues
-    .filter((fv) => fv.facetValue.facet.key !== "condition")
+    .filter((fv) => !CONDITION_FACET_KEYS.has(fv.facetValue.facet.key))
     .map((fv) => ({
       key: fv.facetValue.facet.key,
       name: fv.facetValue.facet.translations?.pt?.name ?? fv.facetValue.facet.name,
@@ -92,7 +92,7 @@ function toProductDetailVM(api: ProductDetailApi): ProductDetailVM {
     compareAtPriceFrom,
     variants,
     productFacets,
-    condition: conditionFacet ? ptLabel(conditionFacet.facetValue) : null,
+    condition: toConditionVM(api.condition),
     inStock: variants.some((v) => v.available),
     siblings: api.siblings && api.siblings.items.length > 1 ? api.siblings : null,
     deal: api.deal ?? null,

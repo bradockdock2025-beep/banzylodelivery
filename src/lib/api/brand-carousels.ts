@@ -1,5 +1,6 @@
 import { apiFetch } from "./http";
 import { REVALIDATE } from "./config";
+import { toConditionVM } from "./catalog";
 import type { ProductListItemApi, ProductsResponseApi } from "@/types/api/catalog";
 import type { ProductCardVM } from "@/types/view/product-card";
 
@@ -22,6 +23,7 @@ function toProductCardVM(item: ProductListItemApi, fallbackBrand: string): Produ
     brandName: item.brand?.name ?? fallbackBrand,
     imageUrl: item.image,
     priceFrom: item.priceFrom,
+    condition: toConditionVM(item.condition),
   };
 }
 

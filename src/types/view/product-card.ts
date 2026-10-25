@@ -31,4 +31,14 @@ export interface ProductCardVM {
   defaultVariantId?: string | null;
   deal?: { campaign: string; endsAt: string | null } | null;
   isNew?: boolean;
+  /** null/absent = the source endpoint doesn't send it — no badge. */
+  condition?: ProductConditionVM | null;
+}
+
+export interface ProductConditionVM {
+  /** "Novo" / "Usado" / "Fardo" — shown as-is next to the price. */
+  badge: string;
+  isUsed: boolean;
+  /** "Bom estado"… only on used items; shown on the PDP as "Estado: …". */
+  grade: string | null;
 }

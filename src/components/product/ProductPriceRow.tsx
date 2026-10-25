@@ -1,4 +1,6 @@
 import { formatPrice } from "@/lib/format-price";
+import type { ProductConditionVM } from "@/types/view/product-card";
+import ConditionBadge from "./ConditionBadge";
 
 const SIZES = {
   sm: { price: "text-sm", compare: "text-[11px]", badge: "text-[10px]" },
@@ -13,12 +15,14 @@ export default function ProductPriceRow({
   price,
   compareAt,
   discountPercent,
+  condition,
   size = "md",
   className = "",
 }: {
   price: number;
   compareAt?: number | null;
   discountPercent?: number;
+  condition?: ProductConditionVM | null;
   size?: keyof typeof SIZES;
   className?: string;
 }) {
@@ -38,6 +42,7 @@ export default function ProductPriceRow({
       {discount > 0 && (
         <span className={`rounded-sm bg-brand px-1 font-bold leading-tight text-ink ${s.badge}`}>-{discount}%</span>
       )}
+      {condition && <ConditionBadge condition={condition} size={size} />}
     </p>
   );
 }

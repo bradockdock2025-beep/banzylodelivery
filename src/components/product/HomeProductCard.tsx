@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ProductCardVM } from "@/types/view/product-card";
 import { formatPrice } from "@/lib/format-price";
+import ConditionBadge from "./ConditionBadge";
 
 // Sibling of ProductCard.tsx, kept deliberately separate: it consumes the
 // API-backed ProductCardVM shape (nullable slug/brand) instead of the mock
@@ -42,7 +43,10 @@ export default function HomeProductCard({
           <p className="text-xs uppercase tracking-wide text-neutral-500">{product.brandName}</p>
         )}
         <h3 className="text-sm font-medium text-neutral-900 group-hover:underline">{product.name}</h3>
-        <p className="text-sm text-neutral-900">{formatPrice(product.priceFrom)}</p>
+        <p className="flex items-baseline gap-2 text-sm text-neutral-900">
+          {formatPrice(product.priceFrom)}
+          {product.condition && <ConditionBadge condition={product.condition} size="sm" />}
+        </p>
       </div>
     </>
   );

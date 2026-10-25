@@ -1,3 +1,5 @@
+import type { ProductConditionVM } from "./product-card";
+
 // The normalized product-detail shape the PDP components consume — adapted
 // once from ProductDetailApi in src/lib/api/product-detail.ts, so components
 // never touch string prices, nested facetValues, or unsorted images.
@@ -44,13 +46,11 @@ export interface ProductDetailVM {
   compareAtPriceFrom: number | null;
   variants: ProductVariantVM[];
   /** Product-scoped facets, e.g. { key: "garment_type", name: "Style", label: "Sweatpants" }.
-   * Excludes "condition" — that one gets its own field below. */
+   * Excludes condition/used_grade/origin — the condition badge below covers them. */
   productFacets: ProductFacetVM[];
-  /** "New" | "Like New" | "Used – Good" | "Used – Fair" — product-scoped facet
-   * (RELATORIO-FRONTEND-VENDA-CONDICAO-PRODUTO-2026-10-11.md), same label the
-   * admin set, not derived from variant.title. Null until the backend's
-   * migration backfills every product (pending as of that report). */
-  condition: string | null;
+  /** Badge next to the price + "Estado: …" for used items
+   * (GUIA_FRONTEND_CONDICAO_E_FARDO.md §1). Same shape as the card's. */
+  condition: ProductConditionVM | null;
   inStock: boolean;
   siblings: ProductSiblingsVM | null;
   deal: { campaign: string; endsAt: string | null } | null;

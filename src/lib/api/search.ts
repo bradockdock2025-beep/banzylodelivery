@@ -1,5 +1,6 @@
 import { apiFetch } from "./http";
 import { REVALIDATE } from "./config";
+import { toConditionVM } from "./catalog";
 import type { ProductsResponseApi } from "@/types/api/catalog";
 import type { ProductCardVM } from "@/types/view/product-card";
 import type { SearchSuggestionItemApi, SearchSuggestionsResponseApi } from "@/types/api/search-suggestions";
@@ -25,6 +26,7 @@ export async function getSearchIndexProducts(): Promise<ProductCardVM[]> {
       brandName: item.brand?.name ?? null,
       imageUrl: item.image,
       priceFrom: item.priceFrom,
+      condition: toConditionVM(item.condition),
     }));
   } catch (err) {
     if (process.env.NODE_ENV !== "production") console.error("getSearchIndexProducts failed:", err);

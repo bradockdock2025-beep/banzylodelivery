@@ -38,7 +38,22 @@ export interface ProductListItemApi {
   /** Non-null = the product is in a campaign (e.g. SuperOfertas). The ONLY
    * signal for "is an offer" — a struck-through price alone is not. */
   deal?: { campaign: string; endsAt: string | null } | null;
+  /** Always sent (GUIA_FRONTEND_CONDICAO_E_FARDO.md §1). */
+  condition?: ProductConditionApi;
   featured: boolean;
+}
+
+// New/used badge — same object on cards and on the PDP
+// (GUIA_FRONTEND_CONDICAO_E_FARDO.md §1).
+export interface ProductConditionApi {
+  value: "new" | "used";
+  /** "Novo" / "Usado" — the condition without the "Fardo" origin. */
+  label: string;
+  /** "Como novo" / "Bom estado" / "Estado razoável"; null on new items. */
+  grade: string | null;
+  origin: "fardo" | null;
+  /** "Novo" / "Usado" / "Fardo" — the badge text, shown as-is. */
+  badge: string;
 }
 
 export interface ProductsResponseApi {
