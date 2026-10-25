@@ -29,10 +29,14 @@ export default async function ProductPage({
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-14">
           <div className="min-w-0 lg:w-[58%]">
-            <ProductGallery images={product.images} title={product.name} />
+            {/* Keyed by product: switching color/model through a sibling
+             * swatch navigates to another product on this same route, and
+             * without a new key React would keep the previous product's
+             * photo index, size, quantity and warnings. */}
+            <ProductGallery key={product.id} images={product.images} title={product.name} />
           </div>
           <div className="min-w-0 lg:w-[42%]">
-            <ProductPurchasePanel product={product} />
+            <ProductPurchasePanel key={product.id} product={product} />
           </div>
         </div>
       </div>

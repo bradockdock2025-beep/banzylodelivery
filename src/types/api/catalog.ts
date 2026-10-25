@@ -11,8 +11,33 @@ export interface ProductListItemApi {
    * without a second lookup. */
   slug: string;
   image: string | null;
+  /** Card gallery: up to 6 photo URLs in product-page order, no repeats;
+   * images[0] === image (GUIA_FRONTEND_SUPER_OFERTAS.md §3). */
+  images?: string[];
   brand: { name: string; logoUrl: string | null } | null;
   priceFrom: number;
+  /** Previous ("de") price of the cheapest variant — only sent when it is
+   * really higher than priceFrom, otherwise null. */
+  compareAtPrice?: number | null;
+  /** PLACEHOLDER: not sent by GET /products yet (checked live 2026-10-24) —
+   * expected boolean once the backend adds free shipping per product. */
+  freeShipping?: boolean;
+  /** PLACEHOLDER: not sent by GET /products yet (no reviews in the backend
+   * as of 2026-10-24) — expected shape once ratings exist. */
+  rating?: { average: number; count: number } | null;
+  /** Fields below confirmed live 2026-10-24 (GUIA_FRONTEND_SUPER_OFERTAS.md
+   * §3) — present on every GET /products listing, not only on offers. */
+  discountPercent?: number;
+  stockAvailable?: number;
+  /** true when 1 ≤ stockAvailable ≤ 10. */
+  lowStock?: boolean;
+  soldCount?: number;
+  variantCount?: number;
+  /** The variant to add straight to the cart when variantCount is 1. */
+  defaultVariantId?: string | null;
+  /** Non-null = the product is in a campaign (e.g. SuperOfertas). The ONLY
+   * signal for "is an offer" — a struck-through price alone is not. */
+  deal?: { campaign: string; endsAt: string | null } | null;
   featured: boolean;
 }
 
@@ -53,7 +78,9 @@ export interface CatalogFacetApi {
 }
 
 export interface CatalogFiltersResponseApi {
-  category: { id: string; name: string; slug: string };
+  /** null when the request has no categoryId (whole-catalog view, confirmed
+   * live 2026-10 — see ANALISE-HOME-GRID-GERAL-MEESHO.md). */
+  category: { id: string; name: string; slug: string } | null;
   categories: CatalogCategoryFacetApi[];
   brands: CatalogBrandFacetApi[];
   /** Varies in length and content per category — confirmed live: Accessories has only "color", Sneakers/Apparel have "gender" + "color". Never assume a fixed set. */

@@ -5,11 +5,23 @@
 // not the URL. This file's other job, buildCatalogQueryString, is the exact
 // query-string shape the backend expects and is unrelated to that change.
 
-export const SORT_VALUES = ["featured", "price_asc", "price_desc", "newest", "relevance"] as const;
+// "best_selling" ("Orders" sort button) is catalog v2 only (GUIDE-CATALOGO-V2
+// 02_GUIA-PAGINA-CATEGORIA.md §4) — the old catalog's /products silently
+// ignores it, never send it from the old collection pages.
+// "discount_desc" (biggest discount first) is the SuperOfertas default
+// (GUIA_FRONTEND_SUPER_OFERTAS.md §2.3).
+export const SORT_VALUES = ["featured", "price_asc", "price_desc", "newest", "relevance", "best_selling", "discount_desc"] as const;
 export type CatalogSort = (typeof SORT_VALUES)[number];
 
 export interface CatalogQueryParams {
+  /** "" means the whole catalog, no category constraint (see ProductDiscovery.tsx). */
   categoryId: string;
+  /** Catalog v2 only (GUIDE-CATALOGO-V2) — menu node slug, the /c/[slug] page's
+   * scope. NOT mutually exclusive with categoryId: categoryId narrows further
+   * within nav (confirmed live — both /catalog/filters and /products accept
+   * both at once, 02_GUIA-PAGINA-CATEGORIA.md §2). Omitted entirely on the
+   * old catalog's requests (categoryId-only pages). */
+  nav?: string;
   /** Brand slugs — sent to the API as a single CSV param. */
   brand: string[];
   /** Already "key:value" pairs, CSV-joined into one string when built into a request — see buildCatalogQueryString. Confirmed live (2026-08-23): repeated `facets=` params are rejected with 400, only a single CSV string is accepted. */
@@ -20,6 +32,16 @@ export interface CatalogQueryParams {
   limit: number;
   sort?: CatalogSort;
   inStock?: boolean;
+  /** Catalog v2 only — "Deals & discounts" / "Em promoção" filter (the old
+   * catalog has no equivalent param). */
+  belowRetail?: boolean;
+  /** Catalog v2 only (translated names) — confirmed live the old catalog's
+   * /products silently ignores an unknown `locale` param (200, no-op), so
+   * it's harmless to leave unset there rather than branch the builder. */
+  locale?: string;
+  /** Free-text search by product name, scoped to whatever nav/categoryId is
+   * set (used by /ofertas to search only within the offers). */
+  search?: string;
 }
 
 const DEFAULT_LIMIT = 12;
@@ -84,7 +106,11 @@ export function parseFilterSearchParams(
 // repeated params with 400, only accepts one comma-joined string).
 export function buildCatalogQueryString(params: CatalogQueryParams): string {
   const qs = new URLSearchParams();
-  qs.set("categoryId", params.categoryId);
+  // Omitted (not sent as "") when there's no category constraint — confirmed
+  // live (2026-10) that /catalog/filters without categoryId returns the
+  // whole-catalog view, not an error; never validated the empty-string form.
+  if (params.categoryId) qs.set("categoryId", params.categoryId);
+  if (params.nav) qs.set("nav", params.nav);
   if (params.brand.length > 0) qs.set("brand", params.brand.join(","));
   if (params.facets.length > 0) qs.set("facets", params.facets.join(","));
   if (params.minPrice !== undefined) qs.set("minPrice", String(params.minPrice));
@@ -93,6 +119,9 @@ export function buildCatalogQueryString(params: CatalogQueryParams): string {
   qs.set("limit", String(params.limit));
   if (params.sort) qs.set("sort", params.sort);
   if (params.inStock !== undefined) qs.set("inStock", String(params.inStock));
+  if (params.belowRetail !== undefined) qs.set("belowRetail", String(params.belowRetail));
+  if (params.locale) qs.set("locale", params.locale);
+  if (params.search) qs.set("search", params.search);
   return qs.toString();
 }
 

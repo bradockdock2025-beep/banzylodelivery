@@ -9,6 +9,7 @@ import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
 import { readCartToken } from "@/lib/cart-token";
 import { getGuestQuote, createGuestOrder } from "@/lib/api/orders";
 import { ApiError } from "@/lib/api/http";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { AddressVM } from "@/types/view/customer";
 import GuestContactForm from "./GuestContactForm";
 import StripePaymentForm from "./StripePaymentForm";
@@ -105,16 +106,13 @@ export default function CheckoutModal() {
     setError(null);
   }
 
+  useBodyScrollLock(isCheckoutOpen);
+
   useEffect(() => {
     if (!isCheckoutOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && handleClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCheckoutOpen]);
 

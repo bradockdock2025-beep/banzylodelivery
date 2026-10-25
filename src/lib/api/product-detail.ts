@@ -4,6 +4,7 @@ import type {
   ProductDetailApi,
   ProductVariantApi,
   AlsoViewedResponseApi,
+  ProductFacetValueApi,
 } from "@/types/api/product-detail";
 import type {
   ProductDetailVM,
@@ -17,19 +18,32 @@ import type { ProductCardVM } from "@/types/view/product-card";
 // catalog-products window (60s), same "close to purchase intent" tuning the
 // collection pages use.
 
+// Portuguese label when the API has one, otherwise the base label.
+function ptLabel(fv: ProductFacetValueApi): string {
+  return fv.translations?.pt?.label ?? fv.label;
+}
+
 function sizeFacetOf(variant: ProductVariantApi): { label: string; key: string } | null {
   const link = variant.facetValues.find((fv) =>
     fv.facetValue.facet.key.startsWith("size")
   );
-  return link ? { label: link.facetValue.label, key: link.facetValue.facet.key } : null;
+  return link ? { label: ptLabel(link.facetValue), key: link.facetValue.facet.key } : null;
+}
+
+function colorFacetOf(variant: ProductVariantApi): { label: string; hex: string | null } | null {
+  const link = variant.facetValues.find((fv) => fv.facetValue.facet.key === "color");
+  return link ? { label: ptLabel(link.facetValue), hex: link.facetValue.extra?.hex ?? null } : null;
 }
 
 function toVariantVM(v: ProductVariantApi): ProductVariantVM {
   const size = sizeFacetOf(v);
+  const color = colorFacetOf(v);
   return {
     id: v.id,
     sizeLabel: size?.label ?? "",
     sizeFacetKey: size?.key ?? null,
+    colorLabel: color?.label ?? null,
+    colorHex: color?.hex ?? null,
     price: Number(v.price),
     compareAtPrice: v.compareAtPrice != null ? Number(v.compareAtPrice) : null,
     available: v.isAvailable,
@@ -60,8 +74,8 @@ function toProductDetailVM(api: ProductDetailApi): ProductDetailVM {
     .filter((fv) => fv.facetValue.facet.key !== "condition")
     .map((fv) => ({
       key: fv.facetValue.facet.key,
-      name: fv.facetValue.facet.name,
-      label: fv.facetValue.label,
+      name: fv.facetValue.facet.translations?.pt?.name ?? fv.facetValue.facet.name,
+      label: ptLabel(fv.facetValue),
     }));
 
   return {
@@ -78,8 +92,11 @@ function toProductDetailVM(api: ProductDetailApi): ProductDetailVM {
     compareAtPriceFrom,
     variants,
     productFacets,
-    condition: conditionFacet?.facetValue.label ?? null,
+    condition: conditionFacet ? ptLabel(conditionFacet.facetValue) : null,
     inStock: variants.some((v) => v.available),
+    siblings: api.siblings && api.siblings.items.length > 1 ? api.siblings : null,
+    deal: api.deal ?? null,
+    discountPercent: api.discountPercent ?? 0,
   };
 }
 

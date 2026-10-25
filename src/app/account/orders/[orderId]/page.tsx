@@ -7,6 +7,7 @@ import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
 import CodConfirmation from "@/components/checkout/CodConfirmation";
 import { Spinner } from "@/components/ui/spinner";
 import type { CustomerOrderVM } from "@/types/view/customer-order";
+import { formatPrice } from "@/lib/format-price";
 
 // Minimal logged-in order confirmation — same polling shape as
 // checkout/confirmation/[orderId]/page.tsx (guest), but Bearer-authed via
@@ -110,14 +111,14 @@ export default function CustomerOrderConfirmationPage() {
                 <span>
                   {line.productName} × {line.quantity}
                 </span>
-                <span>${line.totalPrice.toFixed(2)}</span>
+                <span>{formatPrice(line.totalPrice)}</span>
               </li>
             ))}
           </ul>
 
           <div className="mt-4 flex justify-between text-base font-semibold text-neutral-900">
             <span>Total</span>
-            <span>${order.totalAmount.toFixed(2)}</span>
+            <span>{formatPrice(order.totalAmount)}</span>
           </div>
 
           <Link

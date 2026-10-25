@@ -11,6 +11,7 @@ import StripePaymentForm from "@/components/checkout/StripePaymentForm";
 import { ApiError } from "@/lib/api/http";
 import type { OfferVM, OfferRejectionReason } from "@/types/view/offer";
 import type { CreateGuestOrderVM } from "@/types/view/order";
+import { formatPrice } from "@/lib/format-price";
 
 // Guest offer status + purchase (GUIA-INTEGRACAO-OFERTAS.md §3, §6.1). Same
 // polling-page shape as checkout/confirmation/[orderId]/page.tsx, but the
@@ -156,12 +157,12 @@ function GuestOfferBody() {
             <p>
               Listed price
               <br />
-              <span className="text-base text-neutral-900">${offer.listedPrice.toFixed(2)}</span>
+              <span className="text-base text-neutral-900">{formatPrice(offer.listedPrice)}</span>
             </p>
             <p>
               Your offer
               <br />
-              <span className="text-base text-neutral-900">${offer.offeredPrice.toFixed(2)}</span>
+              <span className="text-base text-neutral-900">{formatPrice(offer.offeredPrice)}</span>
             </p>
           </div>
 

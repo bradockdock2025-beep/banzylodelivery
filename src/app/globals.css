@@ -4,9 +4,22 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* `3xl` (1700px): where the Home Redesign V2 header switches to the
+ * template's exact sizes/spacing (the template is drawn at 1774px). A real
+ * theme breakpoint, not an arbitrary min-[1700px] variant — Tailwind emits
+ * arbitrary min-[] variants before the named ones, so `lg:` used to win over
+ * them whenever both set the same property. */
+@theme {
+  --breakpoint-3xl: 106.25rem;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* Home Redesign V2 brand palette (01_ENTENDIMENTO-TOPBAR-HERO.md §2):
+   * `brand` = yellow/amber accent, `ink` = near-black of the top bar. */
+  --color-brand: #fcbc15;
+  --color-ink: #0b0f14;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-sans);
@@ -54,6 +67,25 @@
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+/* Short horizontal shake — draws the eye to a field that needs input
+ * (e.g. "Escolha um tamanho" on the product page). Skipped for people who
+ * asked the OS for reduced motion. */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.animate-shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake {
+    animation: none;
   }
 }
 

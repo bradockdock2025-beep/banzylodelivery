@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 // Generic bottom-sheet shell, same proven pattern as CartDrawer.tsx (Escape,
 // body-scroll-lock while open, backdrop click-to-close) — only the entry
@@ -22,16 +23,13 @@ export function BottomSheet({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  useBodyScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [isOpen, onClose]);
 
   return (

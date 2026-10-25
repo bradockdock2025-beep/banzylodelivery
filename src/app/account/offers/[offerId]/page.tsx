@@ -7,6 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import StripePaymentForm from "@/components/checkout/StripePaymentForm";
 import type { OfferVM, OfferRejectionReason } from "@/types/view/offer";
 import type { AddressVM } from "@/types/view/customer";
+import { formatPrice } from "@/lib/format-price";
 
 // Logged-in-customer counterpart of app/offers/[offerId]/page.tsx (guest) —
 // same polling shape, but no URL token (Bearer auth via CustomerAuthProvider)
@@ -132,12 +133,12 @@ export default function CustomerOfferPage() {
             <p>
               Listed price
               <br />
-              <span className="text-base text-neutral-900">${offer.listedPrice.toFixed(2)}</span>
+              <span className="text-base text-neutral-900">{formatPrice(offer.listedPrice)}</span>
             </p>
             <p>
               Your offer
               <br />
-              <span className="text-base text-neutral-900">${offer.offeredPrice.toFixed(2)}</span>
+              <span className="text-base text-neutral-900">{formatPrice(offer.offeredPrice)}</span>
             </p>
           </div>
 

@@ -2,65 +2,99 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import AnnouncementBar from "./AnnouncementBar";
-import type { AnnouncementApi } from "@/types/api/announcement";
-import type { CategoryApi } from "@/types/api/category";
-import { resolveCollectionHref } from "@/lib/api/resolve-href";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Heart, Menu, ShoppingCart } from "lucide-react";
+import TopBar from "./TopBar";
+import CategoryBar from "./CategoryBar";
+import MegaMenu from "./MegaMenu";
+import MegaMenuMobile from "./MegaMenuMobile";
+import SearchBar from "./SearchBar";
+import { SITE_CONTAINER } from "./site-container";
+import type { NavigationMenuResponseApi } from "@/types/api/navigation";
+import type { TopBarConfigApi } from "@/types/api/topbar";
+import type { MainNavConfigApi } from "@/types/api/main-nav";
+import type { Locale } from "@/lib/locale";
 import { useCart } from "@/components/providers/CartProvider";
 import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
 import { prefetchSearchIndex } from "@/lib/search-index";
+import { FAVORITES_HREF, useFavoritesCount } from "@/lib/placeholder/favorites";
 
-interface NavItem {
-  label: string;
-  href: string;
-  external?: boolean;
-}
-
-// The API's category `name` ("Sneakers") doesn't match the real, pixel-
-// verified header label ("Footwear") for that section on hypmiami.com — keep
-// the label mapping local, only source structure/existence from the API.
-const NAV_LABEL_OVERRIDES: Record<string, string> = {
-  sneakers: "Footwear",
-};
-
-// Used only if the API is unreachable at request time (getCategories() then
-// resolves to []) — primary nav must never fully disappear.
-const FALLBACK_CATEGORY_ITEMS: NavItem[] = [
-  { label: "Footwear", href: "/collections/sneakers" },
-  { label: "Apparel", href: "/collections/apparel" },
-  { label: "Accessories", href: "/collections/accessories" },
-];
-
-// Institutional pages have no backend endpoint (guide §12) — stay static.
-// No "Locations" entry — Banzylo is 100% online, sem loja física.
-const STATIC_NAV_ITEMS: NavItem[] = [
-  { label: "Contact", href: "/contact" },
-  { label: "Sell", href: "/sell" },
-  { label: "Inquire", href: "/inquire" },
-];
-
-function buildNavItems(categories: CategoryApi[]): NavItem[] {
-  const categoryItems = categories
-    .filter((c) => c.parentId === null)
-    .flatMap((c): NavItem[] => {
-      const href = resolveCollectionHref(c.slug);
-      if (!href) return [];
-      return [{ label: NAV_LABEL_OVERRIDES[c.slug] ?? c.name, href }];
-    });
-
-  return [...(categoryItems.length > 0 ? categoryItems : FALLBACK_CATEGORY_ITEMS), ...STATIC_NAV_ITEMS];
-}
+// Hover-open/close delays from the AliExpress reference
+// (02_mega_menu_all_categories.md §1) — long enough that the mouse passing
+// over the button on its way elsewhere doesn't flash the menu open, short
+// enough to feel responsive once the user actually stops on it.
+const OPEN_DELAY_MS = 150;
+const CLOSE_DELAY_MS = 300;
+// A click this soon after a hover-open confirms the menu instead of closing
+// it: people often rest on the button (menu opens at 150ms) and then click
+// out of habit — toggling shut at that moment felt broken.
+const HOVER_CLICK_GRACE_MS = 500;
 
 export default function Header({
-  categories,
-  announcements,
+  menu,
+  topBar,
+  mainNav,
+  locale,
 }: {
-  categories: CategoryApi[];
-  announcements: AnnouncementApi[];
+  menu: NavigationMenuResponseApi;
+  topBar: TopBarConfigApi;
+  mainNav: MainNavConfigApi;
+  locale: Locale;
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const NAV_ITEMS = buildNavItems(categories);
+  const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
+  const openTimer = useRef<number | null>(null);
+  const closeTimer = useRef<number | null>(null);
+  const hoverOpenedAt = useRef(0);
+
+  // Close on any route change, not only when one of the menu's own links is
+  // clicked (back/forward, a link elsewhere on the page, a programmatic
+  // redirect…). Render-time "adjust state when a value changes" (react.dev),
+  // same pattern MegaMenu uses, rather than a useEffect+setState.
+  const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setIsMegaMenuOpen(false);
+  }
+
+  const clearTimers = () => {
+    if (openTimer.current) window.clearTimeout(openTimer.current);
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    openTimer.current = null;
+    closeTimer.current = null;
+  };
+
+  const scheduleOpen = useCallback(() => {
+    clearTimers();
+    openTimer.current = window.setTimeout(() => {
+      hoverOpenedAt.current = Date.now();
+      setIsMegaMenuOpen(true);
+    }, OPEN_DELAY_MS);
+  }, []);
+
+  const scheduleClose = useCallback(() => {
+    clearTimers();
+    closeTimer.current = window.setTimeout(() => setIsMegaMenuOpen(false), CLOSE_DELAY_MS);
+  }, []);
+
+  const toggleMegaMenu = useCallback(() => {
+    clearTimers();
+    if (!isMegaMenuOpen) {
+      hoverOpenedAt.current = 0;
+      setIsMegaMenuOpen(true);
+      return;
+    }
+    if (Date.now() - hoverOpenedAt.current < HOVER_CLICK_GRACE_MS) return;
+    setIsMegaMenuOpen(false);
+  }, [isMegaMenuOpen]);
+
+  const closeMegaMenu = useCallback(() => {
+    clearTimers();
+    setIsMegaMenuOpen(false);
+  }, []);
+
+  useEffect(() => clearTimers, []);
 
   // Warm the local-first search index (lib/search-index.ts) in the
   // background so /search's catalog is usually already cached by the time
@@ -77,66 +111,91 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-50 bg-white text-black">
-      <AnnouncementBar announcements={announcements} />
+      <TopBar config={topBar} />
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <Image src="/brand/logotipobz.png" alt="HYP" width={70} height={56} className="h-12 w-auto" priority />
+      {/* Desktop/tablet top row — Home Redesign V2 template, measured at
+       * 1774px: 98px tall; logo, 124px gap, 771px search pill, then the
+       * Favoritos/Carrinho actions pushed right with a hairline under them.
+       * Search and actions grow/shrink from their template widths (771/538)
+       * so the proportions hold on narrower screens. Account lives in the
+       * TopBar ("Entrar / Registrar") and language moves to the nav row. */}
+      <div className={`${SITE_CONTAINER} hidden h-[98px] items-center sm:flex`}>
+        {/* The PNG has ~10px of white padding left of the mark; the negative
+         * margin lines the visible logo up with the container edge. */}
+        <Link href="/" className="-ml-[10px] shrink-0">
+          <Image
+            src="/brand/Bbanzylo.png"
+            alt="Banzylo"
+            width={249}
+            height={63}
+            className="h-[52px] w-auto lg:h-[63px]"
+            priority
+          />
         </Link>
 
-        <nav className="hidden items-center gap-7 text-xs font-semibold uppercase tracking-wide md:flex">
-          {NAV_ITEMS.map((item) =>
-            item.external ? (
-              <a key={item.label} href={item.href} target="_blank" rel="noopener noreferrer" className="hover:text-black/60">
-                {item.label}
-              </a>
-            ) : (
-              <Link key={item.label} href={item.href} className="hover:text-black/60">
-                {item.label}
-              </Link>
-            )
-          )}
-        </nav>
+        <div className="ml-6 min-w-0 max-w-[771px] flex-[1_1_771px] lg:ml-10 xl:ml-[114px]">
+          <SearchBar />
+        </div>
 
-        <div className="flex items-center gap-4">
-          <AccountLink />
-          <Link href="/search" aria-label="Search">
-            <SearchIcon />
-          </Link>
-          <CartButton />
-          <button className="md:hidden" aria-label="Menu" onClick={() => setMobileOpen((v) => !v)}>
-            <MenuIcon />
-          </button>
+        <div className="relative flex min-w-fit flex-[1_1_538px] items-center justify-end gap-10 self-stretch pl-6 pr-[14px] lg:gap-[57px]">
+          <FavoritesBlock />
+          <CartBlock />
+          <span aria-hidden className="absolute bottom-[5px] left-6 right-0 hidden h-px bg-neutral-200/70 lg:block" />
         </div>
       </div>
 
-      {mobileOpen && (
-        <nav className="flex flex-col gap-1 border-t border-black/10 bg-white px-4 py-4 text-sm font-semibold uppercase tracking-wide md:hidden">
-          {NAV_ITEMS.map((item) =>
-            item.external ? (
-              <a
-                key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-2 text-black/80 hover:text-black"
-                onClick={() => setMobileOpen(false)}
-              >
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="py-2 text-black/80 hover:text-black"
-                onClick={() => setMobileOpen(false)}
-              >
-                {item.label}
-              </Link>
-            )
-          )}
-        </nav>
-      )}
+      {/* Mobile (04_top_navbar.md §3, proposal — not shown in the AliExpress
+       * notes): row 1 is ☰ + logo + account icon + cart icon, row 2 is the
+       * search field full width. The ☰ here opens the same mega-menu as
+       * CategoryBar's own button; CategoryBar hides its own trigger below
+       * sm so there's only ever one hamburger on screen. Language lives
+       * inside the mega-menu panel itself (MegaMenuMobile.tsx) on mobile. */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3 sm:hidden">
+        <button
+          type="button"
+          onClick={toggleMegaMenu}
+          aria-expanded={isMegaMenuOpen}
+          aria-label="Todas as Categorias"
+        >
+          <Menu className="h-6 w-6" />
+        </button>
+        <Link href="/" className="flex items-center gap-2">
+          <Image src="/brand/Bbanzylo.png" alt="Banzylo" width={249} height={63} className="h-10 w-auto" priority />
+        </Link>
+        <div className="flex items-center gap-4">
+          <AccountLink />
+          <CartButton />
+        </div>
+      </div>
+      <div className="px-4 pb-3 sm:hidden">
+        <SearchBar />
+      </div>
+
+      <div className="relative">
+        <CategoryBar
+          mainNav={mainNav}
+          locale={locale}
+          isMegaMenuOpen={isMegaMenuOpen}
+          onButtonClick={toggleMegaMenu}
+          onButtonHoverStart={scheduleOpen}
+          onButtonHoverEnd={clearTimers}
+        />
+        {/* Closing can't rely on this wrapper's onMouseLeave: MegaMenu's own
+         * fixed full-viewport overlay is a DOM descendant of this div, so
+         * the mouse is always "still inside" it for bubbling purposes no
+         * matter where on screen it goes — onMouseLeave here would never
+         * fire while the menu is open. Instead MegaMenu schedules the close
+         * itself (entering its overlay = outside the real UI) and cancels it
+         * on its own panel (onPanelMouseEnter). */}
+        <MegaMenu
+          menu={menu}
+          isOpen={isMegaMenuOpen}
+          onClose={closeMegaMenu}
+          onPanelMouseEnter={clearTimers}
+          onOverlayMouseEnter={scheduleClose}
+        />
+      </div>
+      <MegaMenuMobile menu={menu} isOpen={isMegaMenuOpen} onClose={closeMegaMenu} locale={locale} />
     </header>
   );
 }
@@ -150,7 +209,7 @@ function AccountLink() {
   const { customer, isLoading } = useCustomerAuth();
   const href = !isLoading && customer ? "/account" : "/login";
   return (
-    <Link href={href} aria-label="Account" className="hidden sm:block">
+    <Link href={href} aria-label="Account">
       <AccountIcon />
     </Link>
   );
@@ -161,15 +220,6 @@ function AccountIcon() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
       <circle cx="12" cy="8" r="4" />
       <path d="M4 20c0-4 3.5-7 8-7s8 3 8 7" />
-    </svg>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m21 21-4.3-4.3" />
     </svg>
   );
 }
@@ -185,24 +235,63 @@ function CartIcon() {
   );
 }
 
+// Mobile cart trigger — icon + badge only (room is tight next to ☰/logo/account).
 function CartButton() {
   const { count, openDrawer } = useCart();
   return (
     <button type="button" onClick={openDrawer} aria-label={`Cart (${count})`} className="relative">
       <CartIcon />
-      {count > 0 && (
-        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[10px] font-semibold leading-none text-white">
-          {count}
-        </span>
-      )}
+      <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold leading-none text-black">
+        {count}
+      </span>
     </button>
   );
 }
 
-function MenuIcon() {
+// Desktop Favoritos / Carrinho (Home Redesign V2 template): 28px outline
+// icon, 16px label, 19px yellow count badge riding the label's top-right
+// corner. The badge always shows, "0" included, as in the template. Below
+// lg (not in the template) the label is dropped to give the search room and
+// the badge moves onto the icon instead.
+function FavoritesBlock() {
+  const count = useFavoritesCount();
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="M4 6h16M4 12h16M4 18h16" />
-    </svg>
+    <Link href={FAVORITES_HREF} aria-label={`Favoritos (${count})`} className="flex items-center gap-4 hover:text-black/70">
+      <HeaderActionContent icon={<Heart className="h-7 w-7" strokeWidth={2.25} aria-hidden />} label="Favoritos" count={count} />
+    </Link>
+  );
+}
+
+function CartBlock() {
+  const { count, openDrawer } = useCart();
+  return (
+    <button type="button" onClick={openDrawer} aria-label={`Carrinho (${count})`} className="flex items-center gap-4 hover:text-black/70">
+      <HeaderActionContent icon={<ShoppingCart className="h-7 w-7" strokeWidth={2.25} aria-hidden />} label="Carrinho" count={count} />
+    </button>
+  );
+}
+
+function HeaderActionContent({ icon, label, count }: { icon: ReactNode; label: string; count: number }) {
+  return (
+    <>
+      <span className="relative">
+        {icon}
+        <CountBadge count={count} className="-right-2.5 -top-2 lg:hidden" />
+      </span>
+      <span className="relative hidden text-base text-neutral-900 lg:block">
+        {label}
+        <CountBadge count={count} className="left-[calc(100%+2px)] -top-[13px]" />
+      </span>
+    </>
+  );
+}
+
+function CountBadge({ count, className }: { count: number; className: string }) {
+  return (
+    <span
+      className={`absolute flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-semibold leading-none text-black ${className}`}
+    >
+      {count}
+    </span>
   );
 }

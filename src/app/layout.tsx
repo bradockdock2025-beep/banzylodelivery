@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { getCategories } from "@/lib/api/categories";
-import { getAnnouncements } from "@/lib/api/announcements";
+import { getMenu } from "@/lib/api/navigation";
+import { getTopBar } from "@/lib/api/topbar";
+import { getMainNav } from "@/lib/api/main-nav";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "@/lib/locale";
 import { CatalogCacheProvider } from "@/components/providers/CatalogCacheProvider";
 import { CartProvider } from "@/components/providers/CartProvider";
 import { CustomerAuthProvider } from "@/components/providers/CustomerAuthProvider";
@@ -28,20 +31,31 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // Header/AnnouncementBar apply to every route, not just the home page, so
-  // this fetch lives in the root layout rather than app/page.tsx.
-  const [categories, announcements] = await Promise.all([getCategories(), getAnnouncements()]);
+  // LanguageSelector.tsx writes this cookie then does a full reload — the
+  // simplest way to guarantee every already-mounted client component (e.g.
+  // CategoryPageBody.tsx, which copies its initial props into local state
+  // once and would otherwise ignore a fresh-locale re-render) picks up the
+  // new locale, not just the parts of the tree that read props fresh.
+  const cookieStore = await cookies();
+  const localeCookie = cookieStore.get(LOCALE_COOKIE)?.value;
+  const locale = isLocale(localeCookie) ? localeCookie : DEFAULT_LOCALE;
+
+  // The Header applies to every route, not just the home page, so
+  // this fetch lives in the root layout rather than app/page.tsx. One
+  // GET /navigation/menu feeds both CategoryBar and MegaMenu (same object,
+  // never fetched twice) — GUIDE-CATALOGO-V2/01_GUIA-MENU.md.
+  const [menu, topBar, mainNav] = await Promise.all([getMenu(locale), getTopBar(), getMainNav()]);
 
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <CatalogCacheProvider>
           <CustomerAuthProvider>
             <CartProvider>
-              <Header categories={categories} announcements={announcements} />
+              <Header menu={menu} topBar={topBar} mainNav={mainNav} locale={locale} />
               <main className="flex-1">{children}</main>
               <Footer />
               <CartDrawer />

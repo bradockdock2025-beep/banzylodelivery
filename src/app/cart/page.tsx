@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Minus, Plus } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
+import { formatPrice } from "@/lib/format-price";
 
 // The cart drawer (CartDrawer.tsx) is the primary surface; this full page is
 // the fallback for a direct /cart visit. Same data, same actions.
@@ -120,7 +121,7 @@ export default function CartPage() {
               </div>
             </div>
             <div className="shrink-0 text-right text-sm text-neutral-900">
-              ${line.lineTotal.toFixed(2)}
+              {formatPrice(line.lineTotal)}
             </div>
           </li>
         ))}
@@ -129,7 +130,7 @@ export default function CartPage() {
       <div className="mt-6 flex flex-col items-end gap-1">
         <div className="flex w-64 items-center justify-between text-sm">
           <span className="font-semibold uppercase tracking-wide">Subtotal</span>
-          <span className="font-medium">${(cart?.subtotal ?? 0).toFixed(2)}</span>
+          <span className="font-medium">{formatPrice((cart?.subtotal ?? 0))}</span>
         </div>
         <p className="text-xs text-neutral-500">Taxes and shipping calculated at checkout</p>
         {hasUnavailable ? (

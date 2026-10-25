@@ -73,7 +73,7 @@ export default function CategoryBanners({ tiles }: { tiles: TileApi[] }) {
     <section className="grid grid-cols-1 sm:grid-cols-3">
       {resolved.map((banner) => (
         <Link key={banner.label} href={banner.href} className="group relative flex h-80 items-end justify-center overflow-hidden">
-          {/* Plain <img>, not next/image — see Hero.tsx for why. */}
+          {/* Plain <img>, not next/image — see HeroCarousel.tsx for why. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={banner.image}

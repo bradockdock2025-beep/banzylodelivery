@@ -10,6 +10,25 @@ export interface ProductCardVM {
   brandName: string | null;
   imageUrl: string | null;
   secondaryImageUrl?: string | null;
+  /** Card hover gallery, imageUrl first. Adapters without it fall back to
+   * [imageUrl, secondaryImageUrl] in the card. */
+  images?: string[];
   priceFrom: number;
+  /** Previous price, shown struck through next to priceFrom. null/absent =
+   * no discount (or the source endpoint doesn't send it) — line is omitted. */
+  compareAtPrice?: number | null;
+  /** Shows the "Frete grátis" line. false/absent = line omitted. */
+  freeShipping?: boolean;
+  /** average 0–5 + number of reviews. null/absent or count 0 = row omitted. */
+  rating?: { average: number; count: number } | null;
+  /** "-71%" badge next to the previous price; 0/absent = no badge. */
+  discountPercent?: number;
+  /** undefined = unknown (endpoint doesn't send it) — never treated as sold out. */
+  stockAvailable?: number;
+  lowStock?: boolean;
+  soldCount?: number;
+  variantCount?: number;
+  defaultVariantId?: string | null;
+  deal?: { campaign: string; endsAt: string | null } | null;
   isNew?: boolean;
 }

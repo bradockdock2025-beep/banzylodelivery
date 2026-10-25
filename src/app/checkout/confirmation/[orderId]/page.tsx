@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getGuestOrder } from "@/lib/api/orders";
 import { Spinner } from "@/components/ui/spinner";
 import type { GuestOrderVM } from "@/types/view/order";
+import { formatPrice } from "@/lib/format-price";
 
 // No separate "confirm payment" endpoint exists (GUIA-INTEGRACAO-AUTENTICACAO.md
 // §7 passo 5) — this page polls GET /orders/guest/:id until the payment
@@ -97,14 +98,14 @@ function CheckoutConfirmationBody() {
                 <span>
                   {line.productName} × {line.quantity}
                 </span>
-                <span>${line.totalPrice.toFixed(2)}</span>
+                <span>{formatPrice(line.totalPrice)}</span>
               </li>
             ))}
           </ul>
 
           <div className="mt-4 flex justify-between text-base font-semibold text-neutral-900">
             <span>Total</span>
-            <span>${order.totalAmount.toFixed(2)}</span>
+            <span>{formatPrice(order.totalAmount)}</span>
           </div>
 
           <Link

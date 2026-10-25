@@ -3,6 +3,7 @@ import { REVALIDATE } from "./config";
 import { buildCatalogQueryString, type CatalogQueryParams } from "@/lib/catalog-query";
 import type {
   CatalogFiltersResponseApi,
+  ProductListItemApi,
   ProductsResponseApi,
 } from "@/types/api/catalog";
 import type { ProductCardVM } from "@/types/view/product-card";
@@ -11,6 +12,31 @@ import type { CatalogFiltersVM } from "@/types/view/catalog-filters";
 export interface ProductListResult {
   items: ProductCardVM[];
   meta: { total: number; page: number; limit: number; totalPages: number };
+}
+
+// The listing card shape is shared by every endpoint that returns
+// "GET /products items" (also GET /catalog/home-feed, see home-feed.ts) —
+// one mapping so the card looks the same wherever it comes from.
+export function toProductCardVM(item: ProductListItemApi): ProductCardVM {
+  return {
+    id: item.id,
+    slug: item.slug,
+    name: item.name,
+    brandName: item.brand?.name ?? null,
+    imageUrl: item.image,
+    images: item.images?.length ? item.images : item.image ? [item.image] : [],
+    priceFrom: item.priceFrom,
+    compareAtPrice: item.compareAtPrice ?? null,
+    freeShipping: item.freeShipping ?? false,
+    rating: item.rating ?? null,
+    discountPercent: item.discountPercent ?? 0,
+    stockAvailable: item.stockAvailable,
+    lowStock: item.lowStock ?? false,
+    soldCount: item.soldCount ?? 0,
+    variantCount: item.variantCount,
+    defaultVariantId: item.defaultVariantId ?? null,
+    deal: item.deal ?? null,
+  };
 }
 
 // GET /products — the grid. Same params object also drives getCatalogFilters
@@ -28,14 +54,7 @@ export async function getProducts(params: CatalogQueryParams): Promise<ProductLi
       { revalidate: REVALIDATE.catalogProducts }
     );
 
-    const items: ProductCardVM[] = res.data.map((item) => ({
-      id: item.id,
-      slug: item.slug,
-      name: item.name,
-      brandName: item.brand?.name ?? null,
-      imageUrl: item.image,
-      priceFrom: item.priceFrom,
-    }));
+    const items = res.data.map(toProductCardVM);
 
     return { items, meta: res.meta };
   } catch (err) {
@@ -46,8 +65,9 @@ export async function getProducts(params: CatalogQueryParams): Promise<ProductLi
 
 function toCatalogFiltersVM(res: CatalogFiltersResponseApi): CatalogFiltersVM {
   return {
-    categoryId: res.category.id,
-    categoryName: res.category.name,
+    // Whole-catalog view (no categoryId sent) — backend returns category: null.
+    categoryId: res.category?.id ?? "",
+    categoryName: res.category?.name ?? "",
     // Category/facet-value count:0 is shown, not hidden — see guide §3. Sort
     // order for categories isn't specified by the API; keep server order.
     subcategories: res.categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, count: c.count })),

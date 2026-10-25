@@ -10,7 +10,7 @@ export default function NewSeasonBanner() {
   return (
     <section className="relative w-full overflow-hidden bg-black">
       <div className="relative h-56 w-full sm:h-72 lg:h-80">
-        {/* Plain <img>, not next/image — see Hero.tsx for why. */}
+        {/* Plain <img>, not next/image — see HeroCarousel.tsx for why. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/home/bannernewseson.png"

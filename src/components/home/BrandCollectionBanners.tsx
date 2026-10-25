@@ -21,7 +21,7 @@ export default function BrandCollectionBanners() {
           href={banner.href}
           className="group relative flex h-80 items-end justify-center overflow-hidden"
         >
-          {/* Plain <img>, not next/image — see Hero.tsx for why. */}
+          {/* Plain <img>, not next/image — see HeroCarousel.tsx for why. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={banner.image}

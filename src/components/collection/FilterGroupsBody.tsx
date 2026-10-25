@@ -49,33 +49,61 @@ export default function FilterGroupsBody({
 }: FilterGroupsBodyProps) {
   const selectedBrandSet = new Set(selectedBrands);
   const selectedFacetSet = new Set(selectedFacets);
+  const [categoryQuery, setCategoryQuery] = useState("");
+  const normalizedQuery = categoryQuery.trim().toLowerCase();
+  const visibleCategoryOptions = normalizedQuery
+    ? categoryOptions.filter((sub) => sub.name.toLowerCase().includes(normalizedQuery))
+    : categoryOptions;
 
   return (
     <>
       {categoryOptions.length > 0 && (
         <FilterGroup label="Category" defaultOpen>
-          <ul className={`${SCROLL_LIST} space-y-2 text-sm text-neutral-700`}>
-            {categoryOptions.map((sub) => {
-              const isActive = sub.id === activeCategoryId;
-              return (
-                <li key={sub.id}>
-                  {sub.count > 0 ? (
-                    <FilterCheckboxButton
-                      label={sub.name}
-                      count={sub.count}
-                      checked={isActive}
-                      onClick={() => onSelectSubcategory(sub)}
-                    />
-                  ) : (
-                    <span className="flex items-center justify-between gap-2 text-neutral-300">
-                      <span>{sub.name}</span>
-                      <span>{sub.count}</span>
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <div className="relative mb-3">
+            <svg
+              aria-hidden
+              viewBox="0 0 20 20"
+              fill="none"
+              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
+            >
+              <circle cx="9" cy="9" r="6.5" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M14 14L18 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              value={categoryQuery}
+              onChange={(e) => setCategoryQuery(e.target.value)}
+              placeholder="Search category"
+              aria-label="Search category"
+              className="w-full border border-neutral-300 py-2 pl-8 pr-3 text-sm outline-none placeholder:text-neutral-400 focus:border-black"
+            />
+          </div>
+          {visibleCategoryOptions.length === 0 ? (
+            <p className="text-sm text-neutral-400">No category found</p>
+          ) : (
+            <ul className={`${SCROLL_LIST} space-y-2 text-sm text-neutral-700`}>
+              {visibleCategoryOptions.map((sub) => {
+                const isActive = sub.id === activeCategoryId;
+                return (
+                  <li key={sub.id}>
+                    {sub.count > 0 ? (
+                      <FilterCheckboxButton
+                        label={sub.name}
+                        count={sub.count}
+                        checked={isActive}
+                        onClick={() => onSelectSubcategory(sub)}
+                      />
+                    ) : (
+                      <span className="flex items-center justify-between gap-2 text-neutral-300">
+                        <span>{sub.name}</span>
+                        <span>{sub.count}</span>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </FilterGroup>
       )}
 

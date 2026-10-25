@@ -16,6 +16,8 @@ export interface ProductFacetRefApi {
   visibilityValue: string | null;
   sortOrder: number;
   isActive: boolean;
+  /** Per-locale facet name, e.g. { pt: { name: "Cor" } } — not every locale present. */
+  translations?: Record<string, { name?: string }> | null;
 }
 
 export interface ProductFacetValueApi {
@@ -25,6 +27,10 @@ export interface ProductFacetValueApi {
   /** Already display-formatted by the API, e.g. "EU 39", "S", "Sweatpants". */
   label: string;
   extra: Record<string, string> | null;
+  /** Per-locale label, e.g. color "White" → { pt: { label: "Branco" } }.
+   * The base `label` is Portuguese for some facets (sizes) and English for
+   * others (colors), so pt is only used when present. */
+  translations?: Record<string, { label?: string }> | null;
   sortOrder: number;
   bannerTitle: string | null;
   bannerDescription: string | null;
@@ -135,6 +141,31 @@ export interface ProductDetailApi {
   brand: ProductBrandApi | null;
   /** Product-scoped facets (e.g. garment_type / "Style"). */
   facetValues: ProductFacetValueLinkApi[];
+  /** Other colors/models of the same product, or null (no group / only one
+   * active) — STACKZ/stockzy-ecommerce-api/GUIA_FRONTEND_PRODUTO_IRMAOS.md. */
+  siblings?: ProductSiblingsApi | null;
+  /** Same values as the listing card (GUIA_FRONTEND_SUPER_OFERTAS.md §3). */
+  deal?: { campaign: string; endsAt: string | null } | null;
+  discountPercent?: number;
+}
+
+export interface ProductSiblingsApi {
+  /** Ready to show: "Cor", "Modelo", "Padrão"… */
+  label: string;
+  /** "color" → swatch may show a color dot; "other" → hex is always null. */
+  kind: "color" | "other" | string;
+  /** Fixed order, identical on every sibling's page. */
+  items: {
+    slug: string;
+    /** Real variation name from the product name: "Azul-Marinho", "Letra A". */
+    label: string;
+    /** Approximate (facet) color — a hint only; null for "other"/multicolor. */
+    hex: string | null;
+    /** First photo — the main swatch. */
+    image: string | null;
+    inStock: boolean;
+    current: boolean;
+  }[];
 }
 
 // --- GET /products/:id/also-viewed?limit=6 --------------------------------

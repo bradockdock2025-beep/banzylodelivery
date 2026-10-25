@@ -6,7 +6,9 @@ import { X } from "lucide-react";
 import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
 import { createGuestOffer } from "@/lib/api/offer";
 import { ApiError } from "@/lib/api/http";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { ProductVariantVM } from "@/types/view/product-detail";
+import { formatPrice } from "@/lib/format-price";
 
 // Same centered-modal chrome as CheckoutModal.tsx (backdrop, Escape, scroll
 // lock) — single step, no stepper needed here. Logged-in customers skip the
@@ -55,16 +57,13 @@ export default function MakeOfferModal({
     clearError();
   }
 
+  useBodyScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && handleClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
@@ -136,7 +135,7 @@ export default function MakeOfferModal({
 
         <p className="mt-2 text-sm text-neutral-500">{productName}</p>
         <p className="mt-1 text-sm text-neutral-500">
-          Listed price: <span className="text-neutral-900">${variant.price.toFixed(2)}</span>
+          Listed price: <span className="text-neutral-900">{formatPrice(variant.price)}</span>
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">

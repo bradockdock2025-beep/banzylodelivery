@@ -29,6 +29,15 @@ export const REVALIDATE = {
   // (lib/search-index.ts) — same purchase-intent rationale as
   // catalogProducts.
   search: 60,
+  // Catalog v2 navigation (GUIDE-CATALOGO-V2) — the menu is identical for
+  // every visitor and explicitly asked to be cached 5min server-side
+  // (01_GUIA-MENU.md). The per-node page is closer to purchase intent, same
+  // window as the collection/category grid.
+  navigationMenu: 300,
+  navigationNode: 60,
+  // Home "Compre por categoria" banners — backend caches 5min too and clears
+  // it on every admin change (GUIA-FRONTEND-LOJA-BANNERS-CATEGORIA §4).
+  categoryBanners: 300,
 } as const;
 
 // Real category UUIDs confirmed live against the backend (2026-08-23) — see

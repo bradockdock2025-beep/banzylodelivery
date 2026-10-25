@@ -9,6 +9,9 @@ export interface ProductVariantVM {
   sizeLabel: string;
   /** size_men | size_women | size_kids | size_apparel — or null. */
   sizeFacetKey: string | null;
+  /** Portuguese color name ("Branco") and swatch hex, or null. */
+  colorLabel: string | null;
+  colorHex: string | null;
   price: number;
   compareAtPrice: number | null;
   available: boolean;
@@ -49,4 +52,14 @@ export interface ProductDetailVM {
    * migration backfills every product (pending as of that report). */
   condition: string | null;
   inStock: boolean;
+  siblings: ProductSiblingsVM | null;
+  deal: { campaign: string; endsAt: string | null } | null;
+  /** From the API, same as the card; 0 = no discount. */
+  discountPercent: number;
+}
+
+export interface ProductSiblingsVM {
+  label: string;
+  kind: string;
+  items: { slug: string; label: string; hex: string | null; image: string | null; inStock: boolean; current: boolean }[];
 }

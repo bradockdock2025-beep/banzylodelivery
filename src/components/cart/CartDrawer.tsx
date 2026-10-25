@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { CartLineVM } from "@/types/view/cart";
+import { formatPrice } from "@/lib/format-price";
 
 // Slide-out cart, matching CartCodebase.htm (right drawer, "Cart" header,
 // line items with brand / name / price / variant / qty stepper / remove,
@@ -22,16 +24,13 @@ export default function CartDrawer() {
     removeItem,
   } = useCart();
 
+  useBodyScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeDrawer();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [isOpen, closeDrawer]);
 
   const items = cart?.items ?? [];
@@ -121,7 +120,7 @@ export default function CartDrawer() {
             )}
             <div className="flex items-center justify-between text-sm">
               <span className="font-semibold uppercase tracking-wide text-neutral-900">Subtotal</span>
-              <span className="font-medium text-neutral-900">${(cart?.subtotal ?? 0).toFixed(2)}</span>
+              <span className="font-medium text-neutral-900">{formatPrice((cart?.subtotal ?? 0))}</span>
             </div>
             <p className="mt-1 text-xs text-neutral-500">Taxes and shipping calculated at checkout</p>
             {hasUnavailable ? (
@@ -130,7 +129,7 @@ export default function CartDrawer() {
                 className="mt-3 flex w-full cursor-not-allowed items-center justify-center gap-2 bg-neutral-200 px-6 py-4 text-xs font-semibold uppercase tracking-[0.1em] text-neutral-400"
               >
                 Checkout
-                <span>${(cart?.subtotal ?? 0).toFixed(2)}</span>
+                <span>{formatPrice((cart?.subtotal ?? 0))}</span>
               </p>
             ) : (
               <button
@@ -139,7 +138,7 @@ export default function CartDrawer() {
                 className="mt-3 flex w-full items-center justify-center gap-2 bg-neutral-900 px-6 py-4 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-neutral-800"
               >
                 Checkout
-                <span>${(cart?.subtotal ?? 0).toFixed(2)}</span>
+                <span>{formatPrice((cart?.subtotal ?? 0))}</span>
               </button>
             )}
           </footer>
@@ -189,7 +188,7 @@ function CartLine({
         ) : (
           <p className="truncate text-sm text-neutral-900">{line.name}</p>
         )}
-        <p className="mt-0.5 text-sm text-neutral-500">${line.unitPrice.toFixed(2)}</p>
+        <p className="mt-0.5 text-sm text-neutral-500">{formatPrice(line.unitPrice)}</p>
         {line.sku && <p className="mt-0.5 text-xs text-neutral-400">{line.sku}</p>}
         {!line.available && (
           <p className="mt-1 text-xs text-red-600">No longer available</p>

@@ -1,183 +1,215 @@
 "use client";
 
-import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Minus, Plus, Zap } from "lucide-react";
 import type { ProductDetailVM } from "@/types/view/product-detail";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useCart } from "@/components/providers/CartProvider";
 import ProductInfoAccordions from "./ProductInfoAccordions";
 import MakeOfferModal from "./MakeOfferModal";
+import ProductPriceRow from "./ProductPriceRow";
+import VariantPicker from "./VariantPicker";
+import { formatPrice } from "@/lib/format-price";
 
 // Right column of the product detail page. All product data comes from the
-// API (ProductDetailVM); the size selector is variant-driven and holds the
-// variantId the cart / Make Offer will use in a later phase. The cart itself
-// is not integrated yet (see src/app/cart/page.tsx), so the CTAs keep the
-// reference layout's styling without a checkout handler.
+// API (ProductDetailVM). Variant choice is VariantPicker (sizes as buttons,
+// read-only color — HOME-REDESIGN-V2/04_ANALISE-PDP-VARIANTES.md); the
+// selected variant feeds the cart and Make Offer.
 //
 // Policy copy / installments are NOT in the API — kept static (see
 // PRODUCT-DETAIL-INTEGRACAO/PLANO-INTEGRACAO-PRODUCT-DETAIL.md §5). No store
 // pickup copy — Banzylo é 100% online, sem loja física.
 
-const FIELD_LABEL = "block text-xs font-semibold uppercase tracking-wide text-neutral-500";
-// Minimalist: square corners, thin neutral border, compact height.
-// Size/Condition triggers only hold a short word ("XL", "New") — a fixed
-// compact width instead of stretching full-width.
-const SELECT_CONTROL = "mt-2 h-10 w-28 rounded-none border-neutral-300 text-sm";
-
 export default function ProductPurchasePanel({ product }: { product: ProductDetailVM }) {
   const { variants } = product;
-  const hasSizes = variants.some((v) => v.sizeLabel !== "");
   const { addItem, isBusy } = useCart();
 
-  const [variantId, setVariantId] = useState(
-    variants.length === 1 ? variants[0].id : ""
-  );
+  const [variantId, setVariantId] = useState(variants.length === 1 ? variants[0].id : "");
   const [quantity, setQuantity] = useState(1);
   const [isOfferModalOpen, setIsOfferModalOpen] = useState(false);
+  const [sizeError, setSizeError] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
+  const sizesRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const showStickyBar = useOutOfView(ctaRef);
+
+  // Phones: room at the end of the page so the sticky bar never covers the
+  // footer's last lines. Removed when leaving the product page.
+  useEffect(() => {
+    document.body.classList.add("max-lg:pb-[76px]");
+    return () => document.body.classList.remove("max-lg:pb-[76px]");
+  }, []);
 
   const selected = variants.find((v) => v.id === variantId) ?? null;
+  const allSoldOut = variants.every((v) => !v.available || v.purchaseMode !== "normal");
   const canAddToCart = !!selected && selected.available && selected.purchaseMode === "normal";
 
   const price = selected?.price ?? product.priceFrom;
   const compareAt = selected?.compareAtPrice ?? product.compareAtPriceFrom;
+  // The API's percentage (same as the card) for the product's own price; a
+  // selected variant priced differently gets its own, same rounding.
+  const discountPercent =
+    compareAt && compareAt > price
+      ? price === product.priceFrom && product.discountPercent > 0
+        ? product.discountPercent
+        : Math.round((1 - price / compareAt) * 100)
+      : 0;
   const installment = price / 4;
   const maxQuantity = selected ? Math.max(1, selected.availableQuantity) : 99;
+  const stockLeft = selected && canAddToCart ? selected.availableQuantity : null;
+
+  function selectVariant(id: string) {
+    setVariantId(id);
+    setSizeError(false);
+    const next = variants.find((v) => v.id === id);
+    if (next) setQuantity((q) => Math.min(q, Math.max(1, next.availableQuantity)));
+  }
+
+  // The button stays enabled: without a size it points at the size group
+  // (shake + "Escolha um tamanho" + scroll into view) instead of looking broken.
+  function handleAddToCart() {
+    if (!selected) {
+      setSizeError(true);
+      setShakeKey((k) => k + 1);
+      sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (canAddToCart) addItem(selected.id, quantity);
+  }
+
+  const ctaLabel = isBusy ? "A adicionar…" : allSoldOut ? "Esgotado" : "Adicionar ao carrinho";
 
   return (
     <div className="lg:max-w-md">
-      <p className="text-xs uppercase tracking-wide text-neutral-500">{product.brandName}</p>
-      <h1 className="mt-1 text-2xl font-medium leading-snug text-neutral-900">{product.name}</h1>
+      {product.deal && (
+        <span className="mb-2 flex w-fit items-center gap-1 rounded-sm bg-ink px-2 py-0.5 text-xs font-bold text-brand">
+          <Zap className="h-3 w-3 fill-brand" strokeWidth={2} aria-hidden />
+          SuperOfertas
+        </span>
+      )}
+      {product.brandName && <p className="text-xs uppercase tracking-wide text-neutral-500">{product.brandName}</p>}
+      <h1 className="mt-1 text-2xl font-semibold leading-snug text-ink">{product.name}</h1>
 
       {product.productFacets.length > 0 && (
         <p className="mt-2 text-xs text-neutral-500">
-          {product.productFacets.map((f) => `${f.name}: ${f.label}`).join(" · ")}
+          {groupFacets(product.productFacets)
+            .map((f) => `${f.name}: ${f.labels.join(", ")}`)
+            .join(" · ")}
         </p>
       )}
 
-      <p className="mt-4 flex items-baseline gap-3">
-        <span className="text-2xl font-medium text-neutral-900">${price.toFixed(2)}</span>
-        {compareAt != null && compareAt > price && (
-          <span className="text-lg text-neutral-400 line-through">${compareAt.toFixed(2)}</span>
-        )}
-      </p>
+      <ProductPriceRow price={price} compareAt={compareAt} discountPercent={discountPercent} size="lg" className="mt-4" />
 
-      {hasSizes && (
-        <div className="mt-8 flex gap-4">
-          <div>
-            <label className={FIELD_LABEL}>Size:</label>
-            {/* `items` maps variantId -> label so the trigger shows "EU 42",
-                not the raw id (Base UI Select resolves the value against it). */}
-            <Select
-              value={variantId}
-              onValueChange={(v) => setVariantId(v ?? "")}
-              items={variants.map((v) => ({ value: v.id, label: v.sizeLabel || "One Size" }))}
-            >
-              <SelectTrigger className={SELECT_CONTROL}>
-                <SelectValue placeholder="Select size" />
-              </SelectTrigger>
-              <SelectContent>
-                {variants.map((v) => {
-                  const soldOut = !v.available || v.purchaseMode !== "normal";
-                  return (
-                    <SelectItem key={v.id} value={v.id} disabled={soldOut}>
-                      {v.sizeLabel || "One Size"}
-                      {soldOut ? " — Sold out" : ""}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
+      <div className="mt-8">
+        <VariantPicker
+          ref={sizesRef}
+          variants={variants}
+          siblings={product.siblings}
+          selectedId={variantId}
+          onSelect={selectVariant}
+          error={sizeError}
+          shakeKey={shakeKey}
+        />
+      </div>
 
-          {product.condition && <ConditionDisplay value={product.condition} />}
-        </div>
+      {product.condition && (
+        <p className="mt-6 text-sm text-neutral-600">
+          Condição: <span className="font-semibold text-ink">{product.condition}</span>
+        </p>
       )}
 
       <div className="mt-6">
-        <p className={FIELD_LABEL}>Quantity</p>
-        <div className="mt-2 flex items-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-none border-neutral-300"
-            aria-label="Decrease quantity"
-            disabled={quantity <= 1}
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-          >
-            <Minus />
-          </Button>
-          <Input
-            type="number"
-            min={1}
-            max={maxQuantity}
-            value={quantity}
-            onChange={(e) =>
-              setQuantity(Math.min(maxQuantity, Math.max(1, Number(e.target.value) || 1)))
-            }
-            aria-label="Quantity"
-            className="h-10 w-12 rounded-none border-x-0 border-neutral-300 text-center text-sm"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-none border-neutral-300"
-            aria-label="Increase quantity"
-            disabled={quantity >= maxQuantity}
-            onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
-          >
-            <Plus />
-          </Button>
+        <p className="text-sm text-neutral-600">Quantidade</p>
+        <div className="mt-2 flex items-center gap-4">
+          <div className="flex h-11 items-center rounded-full border border-neutral-300">
+            <button
+              type="button"
+              aria-label="Diminuir quantidade"
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="flex h-full w-11 cursor-pointer items-center justify-center rounded-l-full text-ink hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300 disabled:hover:bg-transparent"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <input
+              type="number"
+              min={1}
+              max={maxQuantity}
+              value={quantity}
+              onChange={(e) => setQuantity(Math.min(maxQuantity, Math.max(1, Number(e.target.value) || 1)))}
+              aria-label="Quantidade"
+              className="h-full w-10 bg-transparent text-center text-sm font-medium text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+            <button
+              type="button"
+              aria-label="Aumentar quantidade"
+              disabled={quantity >= maxQuantity}
+              onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
+              className="flex h-full w-11 cursor-pointer items-center justify-center rounded-r-full text-ink hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300 disabled:hover:bg-transparent"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+          {stockLeft !== null &&
+            (stockLeft <= 5 ? (
+              <span className="text-sm font-medium text-amber-700">🔥 Últimas {stockLeft} unidades</span>
+            ) : (
+              <span className="text-sm text-neutral-500">{stockLeft} disponíveis</span>
+            ))}
         </div>
       </div>
 
-      {!hasSizes && product.condition && (
-        <div className="mt-6 flex gap-4">
-          <ConditionDisplay value={product.condition} />
-        </div>
-      )}
-
       <button
+        ref={ctaRef}
         type="button"
-        disabled={!canAddToCart || isBusy}
-        onClick={() => selected && addItem(selected.id, quantity)}
-        className="mt-6 w-full border border-neutral-900 bg-white px-6 py-4 text-xs font-semibold uppercase tracking-[0.1em] text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white disabled:cursor-not-allowed disabled:border-neutral-300 disabled:text-neutral-400 disabled:hover:bg-white disabled:hover:text-neutral-400"
+        disabled={allSoldOut || isBusy}
+        onClick={handleAddToCart}
+        className="mt-6 h-12 w-full cursor-pointer rounded-md bg-brand text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 disabled:hover:bg-neutral-100 disabled:hover:text-neutral-400"
       >
-        {isBusy ? "Adding…" : "Add to Cart"}
+        {ctaLabel}
       </button>
-      {hasSizes && !variantId && (
-        <p className="mt-2 text-xs text-neutral-500">Select a size to add to cart.</p>
-      )}
+
+      {/* Phones: once the main button scrolls out of view, a slim bar keeps
+       * the price and the same action at the bottom of the screen. */}
+      <div
+        aria-hidden={!showStickyBar}
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] transition-transform duration-200 lg:hidden ${
+          showStickyBar ? "translate-y-0" : "pointer-events-none translate-y-full"
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs text-neutral-500">
+              {selected?.sizeLabel ? `Tamanho ${selected.sizeLabel}` : product.name}
+            </p>
+            <p className="text-base font-bold text-ink">{formatPrice(price)}</p>
+          </div>
+          <button
+            type="button"
+            tabIndex={showStickyBar ? 0 : -1}
+            disabled={allSoldOut || isBusy}
+            onClick={handleAddToCart}
+            className="h-11 shrink-0 cursor-pointer rounded-md bg-brand px-5 text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400"
+          >
+            {ctaLabel}
+          </button>
+        </div>
+      </div>
+
       {selected?.offerEnabled && (
         <button
           type="button"
           onClick={() => setIsOfferModalOpen(true)}
           className="mt-3 w-full border border-neutral-900 bg-white px-6 py-4 text-xs font-semibold uppercase tracking-[0.1em] text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white"
         >
-          Make an Offer
+          Fazer uma oferta
         </button>
       )}
-      <button
-        type="button"
-        className="mt-3 w-full rounded-sm bg-[#5a31f4] px-6 py-4 text-sm font-medium text-white hover:bg-[#4a27d4]"
-      >
-        Buy with Shop
-      </button>
       <button type="button" className="mt-3 block w-full text-center text-xs text-neutral-500 underline">
         More payment options
       </button>
 
       <p className="mt-4 text-xs text-neutral-500">
-        4 interest-free installments, or from ${installment.toFixed(2)}/mo with Shop
+        4 interest-free installments, or from {formatPrice(installment)}/mo with Shop
       </p>
 
       <p className="mt-3 flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-neutral-900">
@@ -198,14 +230,28 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
   );
 }
 
-// Condition is a fixed attribute of the variant (new/used/etc.), not
-// something a shopper picks — show it only when the variant actually has
-// one, as plain text matching the Size trigger's box, never a <select>.
-function ConditionDisplay({ value }: { value: string }) {
-  return (
-    <div>
-      <label className={FIELD_LABEL}>Condition:</label>
-      <div className={`${SELECT_CONTROL} flex items-center justify-center border`}>{value}</div>
-    </div>
-  );
+// True once the element has scrolled out of the viewport (above or below) —
+// drives the phone-only sticky add-to-cart bar.
+function useOutOfView(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [outOfView, setOutOfView] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setOutOfView(!entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref]);
+  return outOfView;
+}
+
+// "Material: Rede · Material: Malha técnica" → "Material: Rede, Malha técnica"
+// (a product can carry several values of one facet), keeping first-seen order.
+function groupFacets(facets: ProductDetailVM["productFacets"]): { name: string; labels: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const f of facets) {
+    const labels = groups.get(f.name) ?? [];
+    if (!labels.includes(f.label)) labels.push(f.label);
+    groups.set(f.name, labels);
+  }
+  return [...groups].map(([name, labels]) => ({ name, labels }));
 }

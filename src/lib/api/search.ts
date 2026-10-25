@@ -2,6 +2,7 @@ import { apiFetch } from "./http";
 import { REVALIDATE } from "./config";
 import type { ProductsResponseApi } from "@/types/api/catalog";
 import type { ProductCardVM } from "@/types/view/product-card";
+import type { SearchSuggestionItemApi, SearchSuggestionsResponseApi } from "@/types/api/search-suggestions";
 
 // Local-first search (2026-09-18 direction): typing on /search must never
 // hit the network per keystroke — instead the WHOLE catalog is fetched once
@@ -27,6 +28,26 @@ export async function getSearchIndexProducts(): Promise<ProductCardVM[]> {
     }));
   } catch (err) {
     if (process.env.NODE_ENV !== "production") console.error("getSearchIndexProducts failed:", err);
+    return [];
+  }
+}
+
+// GET /search/suggestions — the navbar's typeahead dropdown (04_top_navbar.md
+// §1.2), unrelated to the local-first full-catalog search above: this is a
+// live per-keystroke (debounced client-side) network call, by design — a
+// short preview list, not the /search results page itself. Confirmed live:
+// the endpoint rejects an unknown `locale` param with 400 ("property locale
+// should not exist"), so never send one here.
+export async function getSearchSuggestions(query: string): Promise<SearchSuggestionItemApi[]> {
+  if (!query.trim()) return [];
+  try {
+    const res = await apiFetch<SearchSuggestionsResponseApi>(
+      `/search/suggestions?q=${encodeURIComponent(query)}`,
+      { revalidate: false }
+    );
+    return res.data;
+  } catch (err) {
+    if (process.env.NODE_ENV !== "production") console.error("getSearchSuggestions failed:", err);
     return [];
   }
 }
