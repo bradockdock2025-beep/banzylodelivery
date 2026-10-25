@@ -4,6 +4,8 @@ import CategorySlider from "@/components/home/CategorySlider";
 import SuperOfertasSlider from "@/components/home/SuperOfertasSlider";
 import TrustBar from "@/components/home/TrustBar";
 import HomeProductsGrid from "@/components/home/HomeProductsGrid";
+import PromoBanners from "@/components/home/PromoBanners";
+import { PROMO_BANNERS_PLACEHOLDER } from "@/lib/placeholder/promo-banners";
 import CollectionsPrefetch from "@/components/home/CollectionsPrefetch";
 import { getHeroSlides } from "@/lib/api/homepage";
 import { getTrustBar } from "@/lib/api/trust-bar";
@@ -31,6 +33,7 @@ export default async function Home() {
       <TrustBar items={trustBarItems} />
       <CategorySlider categories={categories} />
       <SuperOfertasSlider campaign={superOfertas} products={superOfertasProducts.items} />
+      <PromoBanners banners={PROMO_BANNERS_PLACEHOLDER} />
       <HomeProductsGrid />
     </div>
   );

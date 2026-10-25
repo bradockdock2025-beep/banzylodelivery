@@ -12,10 +12,11 @@ export async function getMainNav(): Promise<MainNavConfigApi> {
 
 // PLACEHOLDER (same as above — goes away with GET /navigation/main-links):
 // GET /navigation/menu entries that also get a shortcut in the nav row, right
-// after "Ofertas" (GUIA_FRONTEND_CONDICAO_E_FARDO.md §3). Only the choice of
+// after "Ofertas" (GUIA_FRONTEND_CONDICAO_E_FARDO.md §3,
+// GUIA_FRONTEND_MODA_AFRICANA.md §1), in the menu's own order. Only the choice of
 // entry lives here — name and link come from the menu response, and the
 // shortcut disappears on its own if the API stops sending the entry.
-const MENU_SHORTCUT_SLUGS = ["fardo"];
+const MENU_SHORTCUT_SLUGS = ["fardo", "moda-africana"];
 const SHORTCUTS_AFTER_HREF = "/ofertas";
 
 export function withMenuShortcuts(mainNav: MainNavConfigApi, menu: NavigationMenuResponseApi): MainNavConfigApi {
