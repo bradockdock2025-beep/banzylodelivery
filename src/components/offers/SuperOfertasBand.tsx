@@ -62,7 +62,7 @@ export default function SuperOfertasBand({
     </>
   );
 
-  const className = "relative block overflow-hidden rounded-xl bg-ink";
+  const className = "relative block overflow-hidden rounded-[3px] bg-ink";
   return href ? (
     <Link href={href} className={`group ${className}`}>
       {content}

@@ -42,6 +42,9 @@ export const REVALIDATE = {
   // banners — GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §4.
   siteConfig: 60,
   promoBanners: 300,
+  // GET /home/layout — the API caches 5 min and clears it on every admin
+  // save (GUIA_FRONTEND_LOJA_HOME_LAYOUT.md §1).
+  homeLayout: 60,
 } as const;
 
 // Real category UUIDs confirmed live against the backend (2026-08-23) — see

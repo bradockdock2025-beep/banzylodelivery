@@ -1,10 +1,11 @@
 import type { TrustBarItemApi } from "./trust-bar";
 import type { TopBarConfigApi } from "./topbar";
 import type { MainNavLinkApi } from "./main-nav";
+import type { HomeBlockApi } from "./home-layout";
 
-// GET /site/config — one request for the home's section switches and the
-// whole header (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2).
-export type HomeSectionKey = "hero" | "trustBar" | "categories" | "superOfertas" | "promoBanners" | "productsGrid";
+// GET /site/config — the trust bar and the whole header
+// (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2). The home's order and
+// visibility now come from GET /home/layout (GUIA_FRONTEND_LOJA_HOME_LAYOUT.md).
 
 export interface SiteLogoApi {
   enabled: boolean;
@@ -23,8 +24,9 @@ export interface SiteFeaturesApi {
 
 export interface SiteConfigApi {
   home: {
-    // A key that doesn't come back counts as visible.
-    sections: Partial<Record<HomeSectionKey, { visible: boolean }>>;
+    // Only { id, type } of the visible blocks — the home itself uses
+    // GET /home/layout, which also carries the dynamic blocks' content.
+    layout?: Array<Pick<HomeBlockApi, "id" | "type">>;
     trustBar: TrustBarItemApi[];
   };
   header: {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { HeroApi } from "@/types/api/hero";
-import { resolveHeroCtaHref } from "@/lib/api/resolve-href";
+import { resolveAdminHref } from "@/lib/api/resolve-href";
 
 const AUTOPLAY_MS = 6000;
 const SWIPE_THRESHOLD_PX = 50;
@@ -104,7 +104,7 @@ export default function HeroCarousel({ slides }: { slides: HeroApi[] }) {
         {slides.map((slide, i) => {
           const isActive = i === current;
           // The link the admin set for this slide; none → image without a link.
-          const href = resolveHeroCtaHref(slide.ctaHref);
+          const href = resolveAdminHref(slide.ctaHref);
           const image = (
             <picture>
               {slide.mobileImage && <source media="(max-width: 639px)" srcSet={slide.mobileImage} />}

@@ -5,17 +5,21 @@ import SuperOfertasSlider from "@/components/home/SuperOfertasSlider";
 import TrustBar from "@/components/home/TrustBar";
 import HomeProductsGrid from "@/components/home/HomeProductsGrid";
 import PromoBanners from "@/components/home/PromoBanners";
+import BestSellersSlider from "@/components/home/BestSellersSlider";
+import BannerPairRow from "@/components/home/BannerPairRow";
 import CollectionsPrefetch from "@/components/home/CollectionsPrefetch";
 import { getHeroSlides } from "@/lib/api/homepage";
 import { getHomeCategories } from "@/lib/api/home-categories";
 import { getSuperOfertasCampaign, getSuperOfertasProducts } from "@/lib/api/super-ofertas";
 import { getPromoBanners } from "@/lib/api/promo-banners";
-import { getSiteConfig, isHomeSectionVisible } from "@/lib/api/site-config";
+import { getSiteConfig } from "@/lib/api/site-config";
+import { getHomeLayout, type HomeBlock } from "@/lib/api/home-layout";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "@/lib/locale";
 
-// Only fetch a section the admin left visible (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2.1).
-function when<T>(visible: boolean, load: () => Promise<T>): Promise<T | null> {
-  return visible ? load() : Promise.resolve(null);
+// Only fetch the data of fixed blocks that the layout actually contains
+// (GUIA_FRONTEND_LOJA_HOME_LAYOUT.md §1).
+function when<T>(present: boolean, load: () => Promise<T>): Promise<T | null> {
+  return present ? load() : Promise.resolve(null);
 }
 
 export default async function Home() {
@@ -23,37 +27,52 @@ export default async function Home() {
   const localeCookie = cookieStore.get(LOCALE_COOKIE)?.value;
   const locale = isLocale(localeCookie) ? localeCookie : DEFAULT_LOCALE;
 
-  // Same cached request the root layout already made.
-  const siteConfig = await getSiteConfig();
-  const show = {
-    hero: isHomeSectionVisible(siteConfig, "hero"),
-    trustBar: isHomeSectionVisible(siteConfig, "trustBar"),
-    categories: isHomeSectionVisible(siteConfig, "categories"),
-    superOfertas: isHomeSectionVisible(siteConfig, "superOfertas"),
-    promoBanners: isHomeSectionVisible(siteConfig, "promoBanners"),
-    productsGrid: isHomeSectionVisible(siteConfig, "productsGrid"),
-  };
+  // The home is drawn in the admin's order: only visible blocks with content
+  // come back, unknown types are already dropped, and a failed request falls
+  // back to the fixed order.
+  const blocks = await getHomeLayout(locale);
+  const has = (type: HomeBlock["type"]) => blocks.some((block) => block.type === type);
 
-  const [heroSlides, categories, superOfertas, superOfertasProducts, promoBanners] = await Promise.all([
-    when(show.hero, () => getHeroSlides()),
-    when(show.categories, () => getHomeCategories(locale)),
-    when(show.superOfertas, () => getSuperOfertasCampaign(locale)),
-    when(show.superOfertas, () => getSuperOfertasProducts(locale, { page: 1, limit: 12 })),
-    when(show.promoBanners, () => getPromoBanners()),
+  const [heroSlides, categories, superOfertas, superOfertasProducts, promoBanners, siteConfig] = await Promise.all([
+    when(has("hero"), () => getHeroSlides()),
+    when(has("categories"), () => getHomeCategories(locale)),
+    when(has("superOfertas"), () => getSuperOfertasCampaign(locale)),
+    when(has("superOfertas"), () => getSuperOfertasProducts(locale, { page: 1, limit: 12 })),
+    when(has("promoBanners"), () => getPromoBanners()),
+    // Same cached request the root layout already made (trust bar items).
+    when(has("trustBar"), () => getSiteConfig()),
   ]);
 
-  // Each component already renders nothing when its list is empty.
+  // Each component already renders nothing when it has no content.
+  function renderBlock(block: HomeBlock) {
+    switch (block.type) {
+      case "hero":
+        return heroSlides && <HeroCarousel key={block.id} slides={heroSlides} />;
+      case "trustBar":
+        return siteConfig && <TrustBar key={block.id} items={siteConfig.home.trustBar} />;
+      case "categories":
+        return categories && <CategorySlider key={block.id} categories={categories} />;
+      case "superOfertas":
+        return (
+          superOfertasProducts && (
+            <SuperOfertasSlider key={block.id} campaign={superOfertas} products={superOfertasProducts.items} />
+          )
+        );
+      case "promoBanners":
+        return promoBanners && <PromoBanners key={block.id} banners={promoBanners} />;
+      case "productsGrid":
+        return <HomeProductsGrid key={block.id} />;
+      case "bestSellers":
+        return <BestSellersSlider key={block.id} id={block.id} title={block.title} href={block.href} products={block.products} />;
+      case "bannerPair":
+        return <BannerPairRow key={block.id} id={block.id} banners={block.banners} />;
+    }
+  }
+
   return (
     <div>
       <CollectionsPrefetch />
-      {heroSlides && <HeroCarousel slides={heroSlides} />}
-      {show.trustBar && <TrustBar items={siteConfig.home.trustBar} />}
-      {categories && <CategorySlider categories={categories} />}
-      {show.superOfertas && superOfertasProducts && (
-        <SuperOfertasSlider campaign={superOfertas} products={superOfertasProducts.items} />
-      )}
-      {promoBanners && <PromoBanners banners={promoBanners} />}
-      {show.productsGrid && <HomeProductsGrid />}
+      {blocks.map(renderBlock)}
     </div>
   );
 }

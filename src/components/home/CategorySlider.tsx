@@ -128,18 +128,21 @@ function CategoryCard({
     >
       <Link
         href={category.href}
-        className="group relative block h-full overflow-hidden rounded-xl bg-ink transition-shadow duration-300 hover:shadow-[0_14px_32px_-16px_rgba(11,15,20,0.55)]"
+        className="group relative block h-full overflow-hidden rounded-[3px] bg-ink transition-shadow duration-300 hover:shadow-[0_14px_32px_-16px_rgba(11,15,20,0.55)]"
       >
         {category.desktopImage ? (
           <picture>
             {category.mobileImage && <source media="(max-width: 639px)" srcSet={category.mobileImage} />}
+            {/* The admin's banner art has ~17px rounded white corners drawn
+             * into the image itself; the base 6% zoom pushes them outside
+             * the card so only the card's own 3px corner shows. */}
             <img
               ref={imgRef}
               src={category.desktopImage}
               alt={category.name}
               loading="lazy"
               onLoad={measure}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              className="absolute inset-0 h-full w-full scale-[1.06] object-cover transition-transform duration-500 group-hover:scale-[1.09]"
             />
           </picture>
         ) : (

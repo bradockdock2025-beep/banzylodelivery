@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ShoppingCart, Star, Truck, Zap } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
 import { useSiteFeatures } from "@/components/providers/SiteFeaturesProvider";
+import { formatSoldCountRounded } from "@/lib/format-sold-count";
 import { getProductDetail } from "@/lib/api/product-detail";
 import QuickViewModal from "./QuickViewModal";
 import ProductPriceRow from "./ProductPriceRow";
@@ -48,6 +49,7 @@ export default function ProductCard({
   imageBg = "white",
   compact = false,
   hoverPreview = true,
+  roundSoldCount = false,
 }: {
   product: ProductCardVM;
   imageBg?: "white" | "neutral";
@@ -60,6 +62,9 @@ export default function ProductCard({
    * horizontal sliders (SuperOfertasSlider), where a card growing on hover
    * would be clipped by the scroll container and push the page down. */
   hoverPreview?: boolean;
+  /** "+10mil vendidos" instead of the exact count — the home's "Mais
+   * vendidos" sliders only (GUIA_FRONTEND_LOJA_HOME_LAYOUT.md §2). */
+  roundSoldCount?: boolean;
 }) {
   const router = useRouter();
   const { addItem, openDrawer } = useCart();
@@ -151,7 +156,9 @@ export default function ProductCard({
         <p className={`font-medium text-amber-700 ${smallLine}`}>🔥 Apenas {product.stockAvailable} restantes</p>
       )}
       {!!product.soldCount && product.soldCount > 0 && (
-        <p className={`text-neutral-500 ${smallLine}`}>{product.soldCount.toLocaleString("pt-BR")} vendido(s)</p>
+        <p className={`text-neutral-500 ${smallLine}`}>
+          {roundSoldCount ? formatSoldCountRounded(product.soldCount) : `${product.soldCount.toLocaleString("pt-BR")} vendido(s)`}
+        </p>
       )}
       {product.rating && product.rating.count > 0 && (
         <RatingRow average={product.rating.average} count={product.rating.count} compact={compact} />
