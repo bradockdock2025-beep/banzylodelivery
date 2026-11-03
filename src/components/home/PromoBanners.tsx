@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { SITE_CONTAINER } from "@/components/layout/site-container";
-import type { PromoBannerItem } from "@/lib/placeholder/promo-banners";
+import type { PromoBannerItem } from "@/types/api/banner";
 
-// Row of 4 promo banners under the SuperOfertas slider (2×2 below lg). The
-// source artwork mixes ~1.17 and ~1.04 ratios, so every tile is forced to one
+// Row of promo banners under the SuperOfertas slider (2×2 below lg), from
+// GET /banners?context=home-promo. The artwork mixes ~1.17 and ~1.04
+// ratios, so every tile is forced to one
 // 11/10 frame with object-cover — the trim is a few % per edge, clear of the
 // text and buttons baked into the images. Plain <img>, same reason as
 // HeroCarousel.tsx.
@@ -14,17 +15,25 @@ export default function PromoBanners({ banners }: { banners: PromoBannerItem[] }
     <section aria-label="Destaques" className="bg-white">
       <ul className={`${SITE_CONTAINER} grid grid-cols-2 gap-3 pb-8 sm:gap-4 lg:grid-cols-4 lg:gap-5 lg:pb-10`}>
         {banners.map((banner) => {
+          // Narrow screens get mobileImageUrl (already = imageUrl when the
+          // banner has no mobile artwork).
           const image = (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={banner.imageUrl}
-              alt={banner.title}
-              loading="lazy"
-              className="aspect-[11/10] w-full rounded-xl object-cover"
-            />
+            <picture>
+              {banner.mobileImageUrl !== banner.imageUrl && (
+                <source media="(max-width: 1023px)" srcSet={banner.mobileImageUrl} />
+              )}
+              <img
+                src={banner.imageUrl}
+                alt={banner.title}
+                width={banner.imageWidth ?? undefined}
+                height={banner.imageHeight ?? undefined}
+                loading="lazy"
+                className="aspect-[11/10] w-full rounded-xl object-cover"
+              />
+            </picture>
           );
           return (
-            <li key={banner.title}>
+            <li key={banner.id}>
               {banner.href ? (
                 <Link
                   href={banner.href}

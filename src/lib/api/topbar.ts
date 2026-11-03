@@ -1,10 +1,8 @@
 import type { TopBarConfigApi } from "@/types/api/topbar";
-import { TOP_BAR_PLACEHOLDER } from "@/lib/placeholder/topbar";
+import { getSiteConfig } from "./site-config";
 
-// PLACEHOLDER: substituir por GET /homepage/top-bar
-// Same signature the real service will have — integrating means replacing
-// this body with apiFetch<TopBarConfigApi>("/homepage/top-bar", { revalidate })
-// (with a safe fallback, like getMenu), without touching TopBar or Header.
-export async function getTopBar(): Promise<TopBarConfigApi> {
-  return TOP_BAR_PLACEHOLDER;
+// `header.topBar` of GET /site/config (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md
+// §2.3). null = the admin switched the whole black bar off.
+export async function getTopBar(): Promise<TopBarConfigApi | null> {
+  return (await getSiteConfig()).header.topBar;
 }

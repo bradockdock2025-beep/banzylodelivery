@@ -1,10 +1,8 @@
 import type { TrustBarItemApi } from "@/types/api/trust-bar";
-import { TRUST_BAR_PLACEHOLDER } from "@/lib/placeholder/trust-bar";
+import { getSiteConfig } from "./site-config";
 
-// PLACEHOLDER: substituir por GET /homepage/trust-bar
-// Same signature the real service will have — integrating means replacing
-// this body with apiFetch<TrustBarItemApi[]>(...) (falling back to [] on
-// error), without touching TrustBar or the home page.
+// `home.trustBar` of GET /site/config — only the visible items, already in
+// TrustBarItemApi shape (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2.2).
 export async function getTrustBar(): Promise<TrustBarItemApi[]> {
-  return TRUST_BAR_PLACEHOLDER;
+  return (await getSiteConfig()).home.trustBar;
 }

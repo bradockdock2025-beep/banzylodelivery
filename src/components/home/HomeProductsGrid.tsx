@@ -47,7 +47,10 @@ export default function HomeProductsGrid() {
 
   const [products, setProducts] = useState<ProductCardVM[]>([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, totalPages: 1 });
-  const isLoading = started && meta.total === 0 && products.length === 0;
+  // Set once page 1 has answered — an empty feed then hides the section
+  // instead of spinning forever (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2.1).
+  const [firstPageLoaded, setFirstPageLoaded] = useState(false);
+  const isLoading = started && !firstPageLoaded;
   // InfiniteScrollSentinel's IntersectionObserver can fire onLoadMore more
   // than once while the sentinel stays in view during the fetch (before
   // meta.page updates) — confirmed live: without this guard, the same page
@@ -67,6 +70,7 @@ export default function HomeProductsGrid() {
       seedRef.current ??= res.seed ?? undefined;
       setProducts(res.items);
       setMeta({ total: res.meta.total, page: res.meta.page, totalPages: res.meta.totalPages });
+      setFirstPageLoaded(true);
     });
     return () => {
       cancelled = true;
@@ -94,6 +98,7 @@ export default function HomeProductsGrid() {
       </div>
     );
   }
+  if (products.length === 0) return null;
 
   return (
     <section ref={containerRef} aria-labelledby="home-feed-title" className={`${SITE_CONTAINER} py-10 lg:py-14`}>

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Clock, CreditCard, Gift, MapPin, Package, RefreshCcw, ShieldCheck, Star, Wallet } from "lucide-react";
 import type { TrustBarIconKey, TrustBarItemApi } from "@/types/api/trust-bar";
 import { SITE_CONTAINER } from "@/components/layout/site-container";
 
@@ -15,6 +15,15 @@ const ICONS: Record<TrustBarIconKey, ComponentType<IconProps>> = {
   "shield-check": (props) => <ShieldCheck strokeWidth={STROKE} {...props} />,
   headset: HeadsetIcon,
   "shield-lock": ShieldLockIcon,
+  // The other keys the admin can pick — plain lucide glyphs, same weight.
+  "credit-card": (props) => <CreditCard strokeWidth={STROKE} {...props} />,
+  wallet: (props) => <Wallet strokeWidth={STROKE} {...props} />,
+  package: (props) => <Package strokeWidth={STROKE} {...props} />,
+  "refresh-ccw": (props) => <RefreshCcw strokeWidth={STROKE} {...props} />,
+  "map-pin": (props) => <MapPin strokeWidth={STROKE} {...props} />,
+  clock: (props) => <Clock strokeWidth={STROKE} {...props} />,
+  gift: (props) => <Gift strokeWidth={STROKE} {...props} />,
+  star: (props) => <Star strokeWidth={STROKE} {...props} />,
 };
 
 // Guarantees strip right under the hero (Home Redesign V2 template §7),

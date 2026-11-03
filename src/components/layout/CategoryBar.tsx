@@ -74,7 +74,7 @@ export default function CategoryBar({
         <nav aria-label="Navegação principal" className="min-w-0 flex-1 sm:ml-6 3xl:ml-[66px]">
           <ul className="flex h-full items-stretch gap-6 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] xl:gap-7 3xl:gap-[46px] [&::-webkit-scrollbar]:hidden">
             {mainNav.links.map((link) => (
-              <li key={link.href} className="flex shrink-0">
+              <li key={link.id} className="flex shrink-0">
                 <MainNavItem link={link} isActive={isActiveLink(link.href, pathname)} />
               </li>
             ))}

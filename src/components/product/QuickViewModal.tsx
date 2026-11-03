@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowRight, X, Zap } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
+import { useSiteFeatures } from "@/components/providers/SiteFeaturesProvider";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { getProductDetail } from "@/lib/api/product-detail";
 import { Spinner } from "@/components/ui/spinner";
@@ -30,6 +31,7 @@ export default function QuickViewModal({
   onClose: () => void;
 }) {
   const { addItem, openDrawer } = useCart();
+  const { cartEnabled } = useSiteFeatures();
   const [detail, setDetail] = useState<ProductDetailVM | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -130,7 +132,7 @@ export default function QuickViewModal({
             )}
 
             <div className="mt-auto flex flex-col gap-3 pt-6">
-              {isLoading ? (
+              {!cartEnabled ? null : isLoading ? (
                 <div className="flex h-10 items-center justify-center bg-neutral-100">
                   <Spinner className="h-4 w-4 text-neutral-400" />
                 </div>

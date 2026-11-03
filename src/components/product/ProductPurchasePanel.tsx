@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, Zap } from "lucide-react";
 import type { ProductDetailVM } from "@/types/view/product-detail";
 import { useCart } from "@/components/providers/CartProvider";
+import { useSiteFeatures } from "@/components/providers/SiteFeaturesProvider";
 import ProductInfoAccordions from "./ProductInfoAccordions";
 import MakeOfferModal from "./MakeOfferModal";
 import ProductPriceRow from "./ProductPriceRow";
@@ -22,6 +23,9 @@ import { formatPrice } from "@/lib/format-price";
 export default function ProductPurchasePanel({ product }: { product: ProductDetailVM }) {
   const { variants } = product;
   const { addItem, isBusy } = useCart();
+  // Cart switched off in the admin → no quantity stepper, no "Adicionar ao
+  // carrinho" and no sticky bar (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2.6).
+  const { cartEnabled } = useSiteFeatures();
 
   const [variantId, setVariantId] = useState(variants.length === 1 ? variants[0].id : "");
   const [quantity, setQuantity] = useState(1);
@@ -35,9 +39,10 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
   // Phones: room at the end of the page so the sticky bar never covers the
   // footer's last lines. Removed when leaving the product page.
   useEffect(() => {
+    if (!cartEnabled) return;
     document.body.classList.add("max-lg:pb-[76px]");
     return () => document.body.classList.remove("max-lg:pb-[76px]");
-  }, []);
+  }, [cartEnabled]);
 
   const selected = variants.find((v) => v.id === variantId) ?? null;
   const allSoldOut = variants.every((v) => !v.available || v.purchaseMode !== "normal");
@@ -124,37 +129,39 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
       </div>
 
       <div className="mt-6">
-        <p className="text-sm text-neutral-600">Quantidade</p>
+        {cartEnabled && <p className="text-sm text-neutral-600">Quantidade</p>}
         <div className="mt-2 flex items-center gap-4">
-          <div className="flex h-11 items-center rounded-full border border-neutral-300">
-            <button
-              type="button"
-              aria-label="Diminuir quantidade"
-              disabled={quantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="flex h-full w-11 cursor-pointer items-center justify-center rounded-l-full text-ink hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300 disabled:hover:bg-transparent"
-            >
-              <Minus className="h-4 w-4" />
-            </button>
-            <input
-              type="number"
-              min={1}
-              max={maxQuantity}
-              value={quantity}
-              onChange={(e) => setQuantity(Math.min(maxQuantity, Math.max(1, Number(e.target.value) || 1)))}
-              aria-label="Quantidade"
-              className="h-full w-10 bg-transparent text-center text-sm font-medium text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            />
-            <button
-              type="button"
-              aria-label="Aumentar quantidade"
-              disabled={quantity >= maxQuantity}
-              onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
-              className="flex h-full w-11 cursor-pointer items-center justify-center rounded-r-full text-ink hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300 disabled:hover:bg-transparent"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
+          {cartEnabled && (
+            <div className="flex h-11 items-center rounded-full border border-neutral-300">
+              <button
+                type="button"
+                aria-label="Diminuir quantidade"
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="flex h-full w-11 cursor-pointer items-center justify-center rounded-l-full text-ink hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300 disabled:hover:bg-transparent"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={maxQuantity}
+                value={quantity}
+                onChange={(e) => setQuantity(Math.min(maxQuantity, Math.max(1, Number(e.target.value) || 1)))}
+                aria-label="Quantidade"
+                className="h-full w-10 bg-transparent text-center text-sm font-medium text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <button
+                type="button"
+                aria-label="Aumentar quantidade"
+                disabled={quantity >= maxQuantity}
+                onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
+                className="flex h-full w-11 cursor-pointer items-center justify-center rounded-r-full text-ink hover:bg-neutral-100 disabled:cursor-not-allowed disabled:text-neutral-300 disabled:hover:bg-transparent"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+          )}
           {stockLeft !== null &&
             (stockLeft <= 5 ? (
               <span className="text-sm font-medium text-amber-700">🔥 Últimas {stockLeft} unidades</span>
@@ -164,42 +171,46 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
         </div>
       </div>
 
-      <button
-        ref={ctaRef}
-        type="button"
-        disabled={allSoldOut || isBusy}
-        onClick={handleAddToCart}
-        className="mt-6 h-12 w-full cursor-pointer rounded-md bg-brand text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 disabled:hover:bg-neutral-100 disabled:hover:text-neutral-400"
-      >
-        {ctaLabel}
-      </button>
-
-      {/* Phones: once the main button scrolls out of view, a slim bar keeps
-       * the price and the same action at the bottom of the screen. */}
-      <div
-        aria-hidden={!showStickyBar}
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] transition-transform duration-200 lg:hidden ${
-          showStickyBar ? "translate-y-0" : "pointer-events-none translate-y-full"
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs text-neutral-500">
-              {selected?.sizeLabel ? `Tamanho ${selected.sizeLabel}` : product.name}
-            </p>
-            <p className="text-base font-bold text-ink">{formatPrice(price)}</p>
-          </div>
+      {cartEnabled && (
+        <>
           <button
+            ref={ctaRef}
             type="button"
-            tabIndex={showStickyBar ? 0 : -1}
             disabled={allSoldOut || isBusy}
             onClick={handleAddToCart}
-            className="h-11 shrink-0 cursor-pointer rounded-md bg-brand px-5 text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400"
+            className="mt-6 h-12 w-full cursor-pointer rounded-md bg-brand text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400 disabled:hover:bg-neutral-100 disabled:hover:text-neutral-400"
           >
             {ctaLabel}
           </button>
-        </div>
-      </div>
+
+          {/* Phones: once the main button scrolls out of view, a slim bar keeps
+           * the price and the same action at the bottom of the screen. */}
+          <div
+            aria-hidden={!showStickyBar}
+            className={`fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] transition-transform duration-200 lg:hidden ${
+              showStickyBar ? "translate-y-0" : "pointer-events-none translate-y-full"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs text-neutral-500">
+                  {selected?.sizeLabel ? `Tamanho ${selected.sizeLabel}` : product.name}
+                </p>
+                <p className="text-base font-bold text-ink">{formatPrice(price)}</p>
+              </div>
+              <button
+                type="button"
+                tabIndex={showStickyBar ? 0 : -1}
+                disabled={allSoldOut || isBusy}
+                onClick={handleAddToCart}
+                className="h-11 shrink-0 cursor-pointer rounded-md bg-brand px-5 text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-400"
+              >
+                {ctaLabel}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       {selected?.offerEnabled && (
         <button

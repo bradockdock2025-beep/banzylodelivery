@@ -14,9 +14,11 @@ import { SITE_CONTAINER } from "./site-container";
 import type { NavigationMenuResponseApi } from "@/types/api/navigation";
 import type { TopBarConfigApi } from "@/types/api/topbar";
 import type { MainNavConfigApi } from "@/types/api/main-nav";
+import type { SiteLogoApi } from "@/types/api/site-config";
 import type { Locale } from "@/lib/locale";
 import { useCart } from "@/components/providers/CartProvider";
 import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
+import { useSiteFeatures } from "@/components/providers/SiteFeaturesProvider";
 import { prefetchSearchIndex } from "@/lib/search-index";
 import { FAVORITES_HREF, useFavoritesCount } from "@/lib/placeholder/favorites";
 
@@ -35,13 +37,17 @@ export default function Header({
   menu,
   topBar,
   mainNav,
+  logo,
   locale,
 }: {
   menu: NavigationMenuResponseApi;
-  topBar: TopBarConfigApi;
+  // null = the admin switched the black bar off.
+  topBar: TopBarConfigApi | null;
   mainNav: MainNavConfigApi;
+  logo: SiteLogoApi;
   locale: Locale;
 }) {
+  const { favoritesEnabled, cartEnabled } = useSiteFeatures();
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const openTimer = useRef<number | null>(null);
   const closeTimer = useRef<number | null>(null);
@@ -111,7 +117,7 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-50 bg-white text-black">
-      <TopBar config={topBar} />
+      {topBar && <TopBar config={topBar} />}
 
       {/* Desktop/tablet top row — Home Redesign V2 template, measured at
        * 1774px: 98px tall; logo, 124px gap, 771px search pill, then the
@@ -120,26 +126,15 @@ export default function Header({
        * so the proportions hold on narrower screens. Account lives in the
        * TopBar ("Entrar / Registrar") and language moves to the nav row. */}
       <div className={`${SITE_CONTAINER} hidden h-[98px] items-center sm:flex`}>
-        {/* The PNG has ~10px of white padding left of the mark; the negative
-         * margin lines the visible logo up with the container edge. */}
-        <Link href="/" className="-ml-[10px] shrink-0">
-          <Image
-            src="/brand/Bbanzylo.png"
-            alt="Banzylo"
-            width={249}
-            height={63}
-            className="h-[52px] w-auto lg:h-[63px]"
-            priority
-          />
-        </Link>
+        <SiteLogo logo={logo} variant="desktop" />
 
         <div className="ml-6 min-w-0 max-w-[771px] flex-[1_1_771px] lg:ml-10 xl:ml-[114px]">
           <SearchBar />
         </div>
 
         <div className="relative flex min-w-fit flex-[1_1_538px] items-center justify-end gap-10 self-stretch pl-6 pr-[14px] lg:gap-[57px]">
-          <FavoritesBlock />
-          <CartBlock />
+          {favoritesEnabled && <FavoritesBlock />}
+          {cartEnabled && <CartBlock />}
           <span aria-hidden className="absolute bottom-[5px] left-6 right-0 hidden h-px bg-neutral-200/70 lg:block" />
         </div>
       </div>
@@ -159,12 +154,10 @@ export default function Header({
         >
           <Menu className="h-6 w-6" />
         </button>
-        <Link href="/" className="flex items-center gap-2">
-          <Image src="/brand/Bbanzylo.png" alt="Banzylo" width={249} height={63} className="h-10 w-auto" priority />
-        </Link>
+        <SiteLogo logo={logo} variant="mobile" />
         <div className="flex items-center gap-4">
           <AccountLink />
-          <CartButton />
+          {cartEnabled && <CartButton />}
         </div>
       </div>
       <div className="px-4 pb-3 sm:hidden">
@@ -197,6 +190,38 @@ export default function Header({
       </div>
       <MegaMenuMobile menu={menu} isOpen={isMegaMenuOpen} onClose={closeMegaMenu} locale={locale} />
     </header>
+  );
+}
+
+// header.logo of GET /site/config (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md
+// §2.5): enabled + imageUrl → the API image; enabled without imageUrl → the
+// bundled PNG; disabled → the store name as text.
+function SiteLogo({ logo, variant }: { logo: SiteLogoApi; variant: "desktop" | "mobile" }) {
+  const isDesktop = variant === "desktop";
+  if (!logo.enabled) {
+    return (
+      <Link href="/" className={`shrink-0 font-bold tracking-tight text-ink ${isDesktop ? "text-3xl lg:text-4xl" : "text-2xl"}`}>
+        {logo.altText}
+      </Link>
+    );
+  }
+
+  const sizeClass = isDesktop ? "h-[52px] w-auto lg:h-[63px]" : "h-10 w-auto";
+  if (logo.imageUrl) {
+    const src = isDesktop ? logo.imageUrl : (logo.mobileImageUrl ?? logo.imageUrl);
+    return (
+      <Link href="/" className="shrink-0">
+        <Image src={src} alt={logo.altText} width={logo.width} height={logo.height} className={sizeClass} priority />
+      </Link>
+    );
+  }
+
+  // The bundled PNG has ~10px of white padding left of the mark; on desktop
+  // the negative margin lines the visible logo up with the container edge.
+  return (
+    <Link href="/" className={isDesktop ? "-ml-[10px] shrink-0" : "flex items-center gap-2"}>
+      <Image src="/brand/Bbanzylo.png" alt={logo.altText} width={249} height={63} className={sizeClass} priority />
+    </Link>
   );
 }
 

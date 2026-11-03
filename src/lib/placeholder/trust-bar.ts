@@ -1,6 +1,6 @@
 import type { TrustBarItemApi } from "@/types/api/trust-bar";
 
-// PLACEHOLDER: substituir por GET /homepage/trust-bar
+// Fallback only — used when GET /site/config fails (lib/api/site-config.ts).
 // Copy from the Home Redesign V2 template
 // (HOME-REDESIGN-V2/01_ENTENDIMENTO-TOPBAR-HERO.md §7).
 export const TRUST_BAR_PLACEHOLDER: TrustBarItemApi[] = [

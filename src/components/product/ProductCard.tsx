@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Star, Truck, Zap } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
+import { useSiteFeatures } from "@/components/providers/SiteFeaturesProvider";
 import { getProductDetail } from "@/lib/api/product-detail";
 import QuickViewModal from "./QuickViewModal";
 import ProductPriceRow from "./ProductPriceRow";
@@ -62,6 +63,7 @@ export default function ProductCard({
 }) {
   const router = useRouter();
   const { addItem, openDrawer } = useCart();
+  const { cartEnabled } = useSiteFeatures();
   const [isResolvingCart, setIsResolvingCart] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
@@ -208,7 +210,7 @@ export default function ProductCard({
           {/* Round cart button — own independent hover (color inversion),
            * separate from the card's group-hover. Sibling of the image Link
            * above, not nested inside it. */}
-          {pdpHref && !isSoldOut && (
+          {cartEnabled && pdpHref && !isSoldOut && (
             <button
               type="button"
               onClick={(e) => {

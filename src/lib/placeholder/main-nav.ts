@@ -1,6 +1,6 @@
 import type { MainNavConfigApi } from "@/types/api/main-nav";
 
-// PLACEHOLDER: substituir por GET /navigation/main-links
+// Fallback only — used when GET /site/config fails (lib/api/site-config.ts).
 // Labels/order from the Home Redesign V2 template
 // (HOME-REDESIGN-V2/01_ENTENDIMENTO-TOPBAR-HERO.md §5). Only "/" exists
 // today — the other hrefs are the planned routes for pages still to be
@@ -10,12 +10,12 @@ import type { MainNavConfigApi } from "@/types/api/main-nav";
 // "Moda Africana" menu entry, added after "Ofertas" by withMenuShortcuts.
 export const MAIN_NAV_PLACEHOLDER: MainNavConfigApi = {
   links: [
-    { label: "Início", href: "/", badge: null },
-    { label: "Novidades", href: "/novidades", badge: null },
-    { label: "Mais Vendidos", href: "/mais-vendidos", badge: null },
-    { label: "Ofertas", href: "/ofertas", badge: null },
-    { label: "Cupons", href: "/cupons", badge: null },
-    { label: "Envio Rápido", href: "/envio-rapido", badge: "Novo" },
+    { id: "inicio", label: "Início", href: "/", badge: null },
+    { id: "novidades", label: "Novidades", href: "/novidades", badge: null },
+    { id: "mais-vendidos", label: "Mais Vendidos", href: "/mais-vendidos", badge: null },
+    { id: "ofertas", label: "Ofertas", href: "/ofertas", badge: null },
+    { id: "cupons", label: "Cupons", href: "/cupons", badge: null },
+    { id: "envio-rapido", label: "Envio Rápido", href: "/envio-rapido", badge: "Novo" },
   ],
   region: { code: "AO", name: "Angola" },
 };

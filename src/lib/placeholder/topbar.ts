@@ -1,6 +1,6 @@
 import type { TopBarConfigApi } from "@/types/api/topbar";
 
-// PLACEHOLDER: substituir por GET /homepage/top-bar
+// Fallback only — used when GET /site/config fails (lib/api/site-config.ts).
 // Copy taken from the Home Redesign V2 template
 // (HOME-REDESIGN-V2/01_ENTENDIMENTO-TOPBAR-HERO.md §3). The phone number is
 // the template's placeholder, not the real one.

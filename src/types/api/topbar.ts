@@ -1,5 +1,4 @@
-// Expected shape of the future GET /homepage/top-bar (no endpoint yet — the
-// data currently comes from src/lib/placeholder/topbar.ts). The account link
+// `header.topBar` of GET /site/config (same as GET /homepage/top-bar). The account link
 // ("Entrar / Registar" vs "A minha conta") is NOT part of this payload: it
 // depends on the customer's session, so TopBar derives it from auth state.
 export interface TopBarLinkApi {
@@ -15,7 +14,8 @@ export interface TopBarContactApi {
 }
 
 export interface TopBarConfigApi {
-  location: string;
+  // null = no pin/location block.
+  location: string | null;
   messages: string[];
   contact: TopBarContactApi | null;
   links: TopBarLinkApi[];

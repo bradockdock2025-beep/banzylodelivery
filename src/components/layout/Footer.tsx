@@ -1,5 +1,6 @@
 import Image from "next/image";
 import NewsletterForm from "./NewsletterForm";
+import type { TopBarContactApi } from "@/types/api/topbar";
 
 // Quick Links and social profiles extracted verbatim from the real hypmiami.com footer.
 const QUICK_LINKS = [
@@ -14,7 +15,9 @@ const QUICK_LINKS = [
   { label: "Terms of Service", href: "/policies/terms-of-service" },
 ];
 
-export default function Footer() {
+// `contact` = header.topBar.contact of GET /site/config, the same number the
+// black bar shows. null = no WhatsApp line.
+export default function Footer({ contact }: { contact: TopBarContactApi | null }) {
   return (
     <footer className="bg-black text-white">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-14 sm:px-6 sm:grid-cols-2 md:grid-cols-4">
@@ -32,8 +35,7 @@ export default function Footer() {
 
         {/* Banzylo é 100% online, sem loja física — nada de endereço/horário
             por unidade, só a cidade-base e os canais de apoio ao cliente.
-            Número/horário são placeholder de desenvolvimento — trocar pelos
-            reais antes de produção. */}
+            O horário ainda é placeholder de desenvolvimento. */}
         <div className="text-sm text-white/70">
           <p className="font-semibold text-white">Luanda, Angola</p>
           <p className="mt-1">Loja 100% online</p>
@@ -41,15 +43,17 @@ export default function Footer() {
           <a href="mailto:customerservice@banzylo.com" className="mt-4 block hover:text-white">
             customerservice@banzylo.com
           </a>
-          <a
-            href="https://wa.me/244923456789"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 flex items-center gap-2 hover:text-white"
-          >
-            <WhatsAppIcon />
-            +244 923 456 789
-          </a>
+          {contact && (
+            <a
+              href={`https://wa.me/${contact.whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 flex items-center gap-2 hover:text-white"
+            >
+              <WhatsAppIcon />
+              {contact.phoneDisplay}
+            </a>
+          )}
           <p className="mt-3 text-xs text-white/50">Apoio ao cliente: Seg–Sáb, 9h–18h (WAT)</p>
         </div>
 

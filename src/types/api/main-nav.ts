@@ -1,9 +1,10 @@
-// Expected shape of the future GET /navigation/main-links (no endpoint yet —
-// data currently comes from src/lib/placeholder/main-nav.ts). These are the
+// `header.mainLinks` of GET /site/config (region stays local). These are the
 // curated/marketing links of the header's nav row (Início, Novidades, …),
 // NOT product categories: categories keep coming from GET /navigation/menu
 // and live inside the "Todas as Categorias" mega-menu.
 export interface MainNavLinkApi {
+  // Stable id from the API, used as the list key.
+  id: string;
   label: string;
   href: string;
   // Small pill next to the label, e.g. "Novo". null = no badge.

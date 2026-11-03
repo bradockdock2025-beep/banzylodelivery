@@ -17,10 +17,12 @@ export default function TopBar({ config }: { config: TopBarConfigApi }) {
     <div className="bg-ink text-white">
       <div className={`${SITE_CONTAINER} flex h-11 items-center justify-between gap-6 text-xs font-medium 3xl:text-[13.5px]`}>
         <div className="flex min-w-0 items-center gap-6 overflow-hidden 3xl:gap-[92px]">
-          <span className="flex shrink-0 items-center gap-2 font-semibold 3xl:text-[15px]">
-            <MapPin className="h-[18px] w-[18px] fill-white stroke-ink" strokeWidth={2.25} aria-hidden />
-            {config.location}
-          </span>
+          {config.location && (
+            <span className="flex shrink-0 items-center gap-2 font-semibold 3xl:text-[15px]">
+              <MapPin className="h-[18px] w-[18px] fill-white stroke-ink" strokeWidth={2.25} aria-hidden />
+              {config.location}
+            </span>
+          )}
           {config.messages.length > 0 && (
             <ul className="hidden items-center xl:flex">
               {config.messages.map((message, index) => (

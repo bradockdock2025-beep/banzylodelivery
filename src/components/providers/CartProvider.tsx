@@ -52,6 +52,8 @@ const ERROR_COPY: Record<string, string> = {
   INSUFFICIENT_STOCK: "Not enough stock for that quantity.",
   INVENTORY_UNAVAILABLE: "This item is currently unavailable.",
   PRESALE_LIMIT_REACHED: "Pre-order limit reached for this item.",
+  // 403 when the admin switched the cart off (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2.6).
+  FEATURE_DISABLED: "Purchases are temporarily unavailable.",
 };
 
 function messageFor(err: unknown): string {

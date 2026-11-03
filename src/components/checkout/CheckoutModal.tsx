@@ -35,6 +35,8 @@ const ERROR_COPY: Record<string, string> = {
   PRESALE_LIMIT_REACHED: "Pre-order limit reached for one of the items in your cart.",
   EMAIL_VERIFICATION_REQUIRED: "Please verify your email before checking out.",
   SHIPPING_ADDRESS_REQUIRED: "Add a shipping address in your account to continue.",
+  // 403 when the admin switched the cart off (GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §2.6).
+  FEATURE_DISABLED: "Purchases are temporarily unavailable.",
 };
 
 function messageFor(err: unknown): string {

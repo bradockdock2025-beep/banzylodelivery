@@ -38,6 +38,10 @@ export const REVALIDATE = {
   // Home "Compre por categoria" banners — backend caches 5min too and clears
   // it on every admin change (GUIA-FRONTEND-LOJA-BANNERS-CATEGORIA §4).
   categoryBanners: 300,
+  // GET /site/config (home section switches + header) and the home promo
+  // banners — GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §4.
+  siteConfig: 60,
+  promoBanners: 300,
 } as const;
 
 // Real category UUIDs confirmed live against the backend (2026-08-23) — see
