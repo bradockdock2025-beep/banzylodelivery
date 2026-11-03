@@ -103,6 +103,28 @@ export default function HeroCarousel({ slides }: { slides: HeroApi[] }) {
       >
         {slides.map((slide, i) => {
           const isActive = i === current;
+          // The link the admin set for this slide; none → image without a link.
+          const href = resolveHeroCtaHref(slide.ctaHref);
+          const image = (
+            <picture>
+              {slide.mobileImage && <source media="(max-width: 639px)" srcSet={slide.mobileImage} />}
+              {/* Plain <img>, not next/image: this src is a remote Supabase
+               * URL from the API, and next/image's dev-mode config
+               * resolution has a confirmed cold-start race that can
+               * wrongly reject a valid remote host on the very first
+               * render after a server restart. A plain <img> never goes
+               * through that validation, so it can't fail. The first
+               * slide loads eagerly as the LCP image; the rest lazily. */}
+              <img
+                src={slide.desktopImage}
+                alt={slide.title}
+                loading={i === 0 ? "eager" : "lazy"}
+                fetchPriority={i === 0 ? "high" : "auto"}
+                draggable={false}
+                className="h-full w-full select-none object-cover"
+              />
+            </picture>
+          );
           return (
             <div
               key={slide.id}
@@ -112,32 +134,19 @@ export default function HeroCarousel({ slides }: { slides: HeroApi[] }) {
               aria-hidden={!isActive}
               className="h-full w-full shrink-0"
             >
-              <Link
-                href={resolveHeroCtaHref(slide.ctaHref, "/collections/sneakers")}
-                tabIndex={isActive ? undefined : -1}
-                onClick={onSlideClick}
-                draggable={false}
-                className="block h-full w-full"
-              >
-                <picture>
-                  {slide.mobileImage && <source media="(max-width: 639px)" srcSet={slide.mobileImage} />}
-                  {/* Plain <img>, not next/image: this src is a remote Supabase
-                   * URL from the API, and next/image's dev-mode config
-                   * resolution has a confirmed cold-start race that can
-                   * wrongly reject a valid remote host on the very first
-                   * render after a server restart. A plain <img> never goes
-                   * through that validation, so it can't fail. The first
-                   * slide loads eagerly as the LCP image; the rest lazily. */}
-                  <img
-                    src={slide.desktopImage}
-                    alt={slide.title}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    fetchPriority={i === 0 ? "high" : "auto"}
-                    draggable={false}
-                    className="h-full w-full select-none object-cover"
-                  />
-                </picture>
-              </Link>
+              {href ? (
+                <Link
+                  href={href}
+                  tabIndex={isActive ? undefined : -1}
+                  onClick={onSlideClick}
+                  draggable={false}
+                  className="block h-full w-full"
+                >
+                  {image}
+                </Link>
+              ) : (
+                <div className="h-full w-full">{image}</div>
+              )}
             </div>
           );
         })}
