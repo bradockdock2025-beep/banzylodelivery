@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import InfiniteScrollSentinel from "@/components/collection/InfiniteScrollSentinel";
 import ProductGrid from "@/components/product/ProductGrid";
+import { Sparkles } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { getHomeFeed, getHomeFeedSeed } from "@/lib/api/home-feed";
 import { SITE_CONTAINER } from "@/components/layout/site-container";
@@ -102,11 +103,32 @@ export default function HomeProductsGrid() {
 
   return (
     <section ref={containerRef} aria-labelledby="home-feed-title" className={`${SITE_CONTAINER} py-10 lg:py-14`}>
-      <h2 id="home-feed-title" className="text-xl font-bold text-ink sm:text-2xl 3xl:text-[28px]">
-        Você vai adorar
-      </h2>
+      {/* Opening of the endless feed: centred, with a small yellow-marked
+       * eyebrow between hairlines so the section reads as a new chapter
+       * after the curated blocks above. */}
+      <header className="flex flex-col items-center text-center">
+        <div className="flex w-full items-center gap-4">
+          <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+          <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-500 sm:text-xs">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-ink">
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
+            </span>
+            Recomendados para você
+          </span>
+          <span aria-hidden className="h-px flex-1 bg-neutral-200" />
+        </div>
+        <h2 id="home-feed-title" className="mt-4 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl 3xl:text-[36px]">
+          Você vai{" "}
+          <span className="bg-[linear-gradient(transparent_62%,var(--color-brand)_62%,var(--color-brand)_92%,transparent_92%)] px-1">
+            adorar
+          </span>
+        </h2>
+        <p className="mt-2 max-w-2xl text-balance text-sm text-neutral-500 sm:text-[15px]">
+          Uma seleção que se renova a cada visita: novidades, ofertas e achados escolhidos para você.
+        </p>
+      </header>
 
-      <div className="mt-6">
+      <div className="mt-8">
         <ProductGrid products={products} columns={5} imageBg="neutral" compact />
         <InfiniteScrollSentinel hasMore={meta.page < meta.totalPages} onLoadMore={handleLoadMore} />
       </div>
