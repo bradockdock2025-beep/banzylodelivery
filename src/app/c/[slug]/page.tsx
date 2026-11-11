@@ -4,8 +4,8 @@ import { getNode, getMenu } from "@/lib/api/navigation";
 import { getCatalogFiltersV2 } from "@/lib/api/catalog-v2";
 import { getProducts } from "@/lib/api/catalog";
 import { ApiError } from "@/lib/api/http";
-import type { RawSearchParams, CatalogSort } from "@/lib/catalog-query";
-import { SORT_VALUES } from "@/lib/catalog-query";
+import type { RawSearchParams } from "@/lib/catalog-query";
+import { parseCategorySearchParams } from "@/lib/category-search-params";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "@/lib/locale";
 import CategoryHeader from "@/components/category/CategoryHeader";
 import CategoryTabs, { type CategoryTabEntry } from "@/components/category/CategoryTabs";
@@ -13,40 +13,6 @@ import CategoryPageBody from "@/components/category/CategoryPageBody";
 import type { NavigationFeaturedBrandApi, NavigationNodeResponseApi } from "@/types/api/navigation";
 
 const LIMIT = 24;
-
-function firstOrValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function toCsvArray(value: string | string[] | undefined): string[] {
-  if (!value) return [];
-  const raw = Array.isArray(value) ? value : value.split(",");
-  return raw.map((v) => v.trim()).filter(Boolean);
-}
-
-// Deliberately NOT lib/catalog-query.ts's parseFilterSearchParams: that
-// parser treats every non-reserved query key as a dynamic facet name (right
-// for the old catalog's /collections/[handle] URLs). Here `facets` is
-// always a single explicit param (CategoryPageBody.tsx's buildCategoryUrl
-// writes it that way), so a direct, narrower parse is correct and simpler.
-function parseInitialState(searchParams: RawSearchParams) {
-  const sortRaw = firstOrValue(searchParams.sort);
-  const sort: CatalogSort = (SORT_VALUES as readonly string[]).includes(sortRaw ?? "")
-    ? (sortRaw as CatalogSort)
-    : "relevance";
-  const minPriceRaw = firstOrValue(searchParams.minPrice);
-  const maxPriceRaw = firstOrValue(searchParams.maxPrice);
-
-  return {
-    categoryId: firstOrValue(searchParams.categoryId) ?? "",
-    brand: toCsvArray(searchParams.brand),
-    facets: toCsvArray(searchParams.facets),
-    minPrice: minPriceRaw ? Number(minPriceRaw) : undefined,
-    maxPrice: maxPriceRaw ? Number(maxPriceRaw) : undefined,
-    belowRetail: firstOrValue(searchParams.belowRetail) === "true",
-    sort,
-  };
-}
 
 // Carousel source branches by page type (02_GUIA-PAGINA-CATEGORIA.md §1
 // "Carrossel") — top-level categories pull from the already-loaded menu's
@@ -110,7 +76,7 @@ export default async function CategoryPage({
     throw err;
   }
 
-  const initialState = parseInitialState(rawSearchParams);
+  const initialState = parseCategorySearchParams(rawSearchParams);
 
   // Same GET /navigation/menu the layout already fetched — Next's fetch
   // cache (revalidate: 300, see lib/api/config.ts) dedupes this against that

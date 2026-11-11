@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import CategorySidebar, { type CategoryFilterState } from "./CategorySidebar";
 import CategorySort from "./CategorySort";
 import ActiveFilters, { EMPTY_FILTER_STATE, getActiveFilterChips } from "./ActiveFilters";
@@ -9,7 +9,8 @@ import ProductGrid from "@/components/product/ProductGrid";
 import InfiniteScrollSentinel from "@/components/collection/InfiniteScrollSentinel";
 import { getProducts } from "@/lib/api/catalog";
 import { getCatalogFiltersV2 } from "@/lib/api/catalog-v2";
-import type { CatalogSort } from "@/lib/catalog-query";
+import { withArrivalDates, type NoveltySectionTab } from "@/lib/api/novidades";
+import type { CatalogQueryParams, CatalogSort } from "@/lib/catalog-query";
 import type { ProductCardVM } from "@/types/view/product-card";
 import type { CatalogV2FiltersResponseApi } from "@/types/api/catalog-v2";
 
@@ -38,6 +39,11 @@ export default function CategoryPageBody({
   initialProducts,
   initialMeta,
   initialState,
+  basePath,
+  tabs,
+  initialSection = "",
+  omitDefaultSort = false,
+  header,
 }: {
   nav: string;
   /** Resolved server-side from the locale cookie (page.tsx) — LanguageSelector.tsx
@@ -47,8 +53,21 @@ export default function CategoryPageBody({
   initialProducts: ProductCardVM[];
   initialMeta: { total: number; page: number; limit: number; totalPages: number };
   initialState: FullState;
+  /** URL the filter state is written to; default /c/<nav>. */
+  basePath?: string;
+  /** Collection parts shown as tabs above the grid (Novidades): switching
+   * one changes `section` on both /products and /catalog/filters. */
+  tabs?: NoveltySectionTab[];
+  initialSection?: string;
+  /** Default ("relevance") order = the team's own order: send no `sort`
+   * at all (GUIA_FRONTEND_NOVIDADES.md §1). */
+  omitDefaultSort?: boolean;
+  /** Page title block rendered on the same row as the tabs (title left,
+   * tabs right on wide screens; stacked on phones). */
+  header?: ReactNode;
 }) {
   const [state, setState] = useState<FullState>(initialState);
+  const [section, setSection] = useState(initialSection);
   const [filters, setFilters] = useState(initialFilters);
   const [products, setProducts] = useState(initialProducts);
   const [meta, setMeta] = useState(initialMeta);
@@ -72,22 +91,10 @@ export default function CategoryPageBody({
 
     const requestId = ++requestIdRef.current;
     setIsFetching(true);
-    window.history.replaceState(null, "", buildCategoryUrl(nav, state));
+    window.history.replaceState(null, "", buildCategoryUrl(basePath ?? `/c/${nav}`, state, section));
 
-    const params = {
-      categoryId: state.categoryId,
-      nav,
-      brand: state.brand,
-      facets: state.facets,
-      minPrice: state.minPrice,
-      maxPrice: state.maxPrice,
-      belowRetail: state.belowRetail,
-      sort: state.sort,
-      locale,
-      page: 1,
-      limit: LIMIT,
-    };
-    Promise.all([getCatalogFiltersV2(params), getProducts(params)])
+    const params = buildParams(1);
+    Promise.all([getCatalogFiltersV2(params), loadProducts(params)])
       .then(([filtersRes, productsRes]) => {
         if (requestIdRef.current !== requestId) return; // stale response — a newer filter change already superseded it
         setFilters(filtersRes);
@@ -98,26 +105,38 @@ export default function CategoryPageBody({
         if (requestIdRef.current === requestId) setIsFetching(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, section]);
 
-  function handleLoadMore() {
-    if (isLoadingMoreRef.current) return;
-    isLoadingMoreRef.current = true;
-    const nextPage = meta.page + 1;
-    const params = {
+  function buildParams(page: number): CatalogQueryParams {
+    return {
       categoryId: state.categoryId,
       nav,
+      section: section || undefined,
       brand: state.brand,
       facets: state.facets,
       minPrice: state.minPrice,
       maxPrice: state.maxPrice,
       belowRetail: state.belowRetail,
-      sort: state.sort,
+      sort: omitDefaultSort && state.sort === "relevance" ? undefined : state.sort,
       locale,
-      page: nextPage,
+      page,
       limit: LIMIT,
     };
-    getProducts(params).then((res) => {
+  }
+
+  // Each part has its own categories/facets, so a new tab starts with no
+  // filters (the chosen order is kept).
+  function handleSectionChange(next: string) {
+    if (next === section) return;
+    setSection(next);
+    setState((prev) => ({ ...EMPTY_FILTER_STATE, sort: prev.sort }));
+  }
+
+  function handleLoadMore() {
+    if (isLoadingMoreRef.current) return;
+    isLoadingMoreRef.current = true;
+    const nextPage = meta.page + 1;
+    loadProducts(buildParams(nextPage)).then((res) => {
       isLoadingMoreRef.current = false;
       // Confirmed live 2026-10-19 (HomeProductsGrid.tsx hit the same thing):
       // the backend's pagination can return the same product id on two
@@ -144,9 +163,41 @@ export default function CategoryPageBody({
   }
 
   const activeCount = getActiveFilterChips(filters, state).length;
+  const hasTabs = !!tabs && tabs.length > 1;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      {(header || hasTabs) && (
+        <div className="mb-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          {header}
+          {hasTabs && (
+            <div
+              role="tablist"
+              aria-label="Partes"
+              className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:shrink-0 [&::-webkit-scrollbar]:hidden"
+            >
+              {tabs.map((tab) => {
+                const isActive = tab.section === section;
+                return (
+                  <button
+                    key={tab.section || "all"}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => handleSectionChange(tab.section)}
+                    className={`shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                      isActive ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-ink hover:border-ink"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-4 lg:justify-end">
         <button
           type="button"
@@ -235,8 +286,15 @@ export default function CategoryPageBody({
   );
 }
 
-function buildCategoryUrl(nav: string, state: FullState): string {
+// "Em breve" cards get their arrival date (no-op for every other list).
+async function loadProducts(params: CatalogQueryParams) {
+  const res = await getProducts(params);
+  return { ...res, items: await withArrivalDates(res.items) };
+}
+
+function buildCategoryUrl(path: string, state: FullState, section: string): string {
   const qs = new URLSearchParams();
+  if (section) qs.set("section", section);
   if (state.categoryId) qs.set("categoryId", state.categoryId);
   if (state.brand.length > 0) qs.set("brand", state.brand.join(","));
   if (state.facets.length > 0) qs.set("facets", state.facets.join(","));
@@ -245,5 +303,5 @@ function buildCategoryUrl(nav: string, state: FullState): string {
   if (state.belowRetail) qs.set("belowRetail", "true");
   if (state.sort !== "relevance") qs.set("sort", state.sort);
   const query = qs.toString();
-  return `/c/${nav}${query ? `?${query}` : ""}`;
+  return `${path}${query ? `?${query}` : ""}`;
 }

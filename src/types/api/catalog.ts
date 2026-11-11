@@ -40,8 +40,13 @@ export interface ProductListItemApi {
   deal?: { campaign: string; endsAt: string | null } | null;
   /** Always sent (GUIA_FRONTEND_CONDICAO_E_FARDO.md §1). */
   condition?: ProductConditionApi;
+  /** Only on collection listings (nav=novidades): which part of the
+   * showcase the product is in; null = no badge (GUIA_FRONTEND_NOVIDADES.md §2). */
+  novelty?: NoveltyApi | null;
   featured: boolean;
 }
+
+export type NoveltyApi = "launch" | "trend" | "soon";
 
 // New/used badge — same object on cards and on the PDP
 // (GUIA_FRONTEND_CONDICAO_E_FARDO.md §1).

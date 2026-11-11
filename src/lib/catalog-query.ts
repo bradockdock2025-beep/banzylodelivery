@@ -42,6 +42,9 @@ export interface CatalogQueryParams {
   /** Free-text search by product name, scoped to whatever nav/categoryId is
    * set (used by /ofertas to search only within the offers). */
   search?: string;
+  /** Part of a collection (GUIA_FRONTEND_NOVIDADES.md §1): launch / trend /
+   * soon. Only meaningful together with `nav`; omitted = the whole collection. */
+  section?: string;
 }
 
 const DEFAULT_LIMIT = 12;
@@ -122,6 +125,7 @@ export function buildCatalogQueryString(params: CatalogQueryParams): string {
   if (params.belowRetail !== undefined) qs.set("belowRetail", String(params.belowRetail));
   if (params.locale) qs.set("locale", params.locale);
   if (params.search) qs.set("search", params.search);
+  if (params.section) qs.set("section", params.section);
   return qs.toString();
 }
 

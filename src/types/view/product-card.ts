@@ -33,6 +33,11 @@ export interface ProductCardVM {
   isNew?: boolean;
   /** null/absent = the source endpoint doesn't send it — no badge. */
   condition?: ProductConditionVM | null;
+  /** Novidades part; only "soon" shows a badge (Em breve + date). null/absent = none. */
+  novelty?: "launch" | "trend" | "soon" | null;
+  /** ISO arrival date shown next to "Em breve" — filled from
+   * GET /catalog/release-calendar (lib/api/novidades.ts), null = unknown. */
+  noveltyDate?: string | null;
 }
 
 export interface ProductConditionVM {

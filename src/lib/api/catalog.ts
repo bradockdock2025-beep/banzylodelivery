@@ -38,6 +38,7 @@ export function toProductCardVM(item: ProductListItemApi): ProductCardVM {
     defaultVariantId: item.defaultVariantId ?? null,
     deal: item.deal ?? null,
     condition: toConditionVM(item.condition),
+    novelty: item.novelty ?? null,
   };
 }
 

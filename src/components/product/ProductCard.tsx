@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Star, Truck, Zap } from "lucide-react";
+import { Clock, ShoppingCart, Star, Truck, Zap } from "lucide-react";
 import { useCart } from "@/components/providers/CartProvider";
 import { useSiteFeatures } from "@/components/providers/SiteFeaturesProvider";
 import { formatSoldCountRounded } from "@/lib/format-sold-count";
@@ -76,6 +76,7 @@ export default function ProductCard({
   const pdpHref = product.slug ? `/products/${product.slug}` : null;
   const isSoldOut = product.stockAvailable === 0;
   const isDeal = useIsDealActive(product.deal);
+  const isSoon = product.novelty === "soon";
 
   // The grid card (ProductCardVM) never carries a variantId — a product
   // with exactly one variant can be added straight away; anything with a
@@ -197,15 +198,20 @@ export default function ProductCard({
             <div className="absolute inset-0">{imageStack}</div>
           )}
 
-          {isDeal && (
-            <span
-              className={`pointer-events-none absolute left-2 top-2 flex items-center gap-0.5 rounded-sm bg-ink font-bold text-brand ${
-                compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs"
-              }`}
-            >
-              <Zap className={`fill-brand ${compact ? "h-2.5 w-2.5" : "h-3 w-3"}`} strokeWidth={2} aria-hidden />
-              SuperOfertas
-            </span>
+          {(isDeal || isSoon) && (
+            <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1">
+              {isDeal && (
+                <span
+                  className={`flex items-center gap-0.5 rounded-sm bg-ink font-bold text-brand ${
+                    compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs"
+                  }`}
+                >
+                  <Zap className={`fill-brand ${compact ? "h-2.5 w-2.5" : "h-3 w-3"}`} strokeWidth={2} aria-hidden />
+                  SuperOfertas
+                </span>
+              )}
+              {isSoon && <SoonBadge date={product.noveltyDate ?? null} compact={compact} />}
+            </div>
           )}
 
           {isSoldOut && (
@@ -276,6 +282,26 @@ export default function ProductCard({
         <QuickViewModal product={product} onClose={() => setIsQuickViewOpen(false)} />
       )}
     </div>
+  );
+}
+
+// "Em breve" + arrival date on Novidades' presale products. Lançamento /
+// Tendência get no badge: on the Novidades page every product already is
+// one, so the label would only repeat the page (user's call, 2026-11-11).
+const ARRIVAL_DATE = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short" });
+
+function SoonBadge({ date, compact }: { date: string | null; compact: boolean }) {
+  const arrival = date ? ARRIVAL_DATE.format(new Date(date)).replace(".", "") : null;
+  return (
+    <span
+      className={`flex items-center gap-1 rounded-sm border border-ink bg-white font-bold text-ink ${
+        compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs"
+      }`}
+    >
+      <Clock className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} strokeWidth={2.25} aria-hidden />
+      Em breve
+      {arrival && <span className="font-medium">· {arrival}</span>}
+    </span>
   );
 }
 
