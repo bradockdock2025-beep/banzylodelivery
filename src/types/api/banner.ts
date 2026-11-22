@@ -10,6 +10,12 @@ export interface BannerApi {
   mobileImageWidth: number | null;
   mobileImageHeight: number | null;
   altText: string | null;
+  // Visual customization (same 4 fields as the two-column banners). Not used
+  // by PromoBanners: those tiles are image-only, with no text or button.
+  backgroundColor?: string | null;
+  fontFamily?: string | null;
+  buttonBackgroundColor?: string | null;
+  buttonTextColor?: string | null;
   // null = banner without a link.
   href: string | null;
   position: number;

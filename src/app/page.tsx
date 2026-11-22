@@ -12,6 +12,7 @@ import { getHeroSlides } from "@/lib/api/homepage";
 import { getHomeCategories } from "@/lib/api/home-categories";
 import { getSuperOfertasCampaign, getSuperOfertasProducts } from "@/lib/api/super-ofertas";
 import { getPromoBanners } from "@/lib/api/promo-banners";
+import { getBrandBanners, toBrandCards } from "@/lib/api/brands";
 import { getSiteConfig } from "@/lib/api/site-config";
 import { getHomeLayout, type HomeBlock } from "@/lib/api/home-layout";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "@/lib/locale";
@@ -33,7 +34,7 @@ export default async function Home() {
   const blocks = await getHomeLayout(locale);
   const has = (type: HomeBlock["type"]) => blocks.some((block) => block.type === type);
 
-  const [heroSlides, categories, superOfertas, superOfertasProducts, promoBanners, siteConfig] = await Promise.all([
+  const [heroSlides, categories, superOfertas, superOfertasProducts, promoBanners, siteConfig, originalBrands] = await Promise.all([
     when(has("hero"), () => getHeroSlides()),
     when(has("categories"), () => getHomeCategories(locale)),
     when(has("superOfertas"), () => getSuperOfertasCampaign(locale)),
@@ -41,6 +42,7 @@ export default async function Home() {
     when(has("promoBanners"), () => getPromoBanners()),
     // Same cached request the root layout already made (trust bar items).
     when(has("trustBar"), () => getSiteConfig()),
+    when(has("originalBrands"), () => getBrandBanners(locale)),
   ]);
 
   // Each component already renders nothing when it has no content.
@@ -60,12 +62,24 @@ export default async function Home() {
         );
       case "promoBanners":
         return promoBanners && <PromoBanners key={block.id} banners={promoBanners} />;
+      case "originalBrands":
+        // Same cards as "Compre por categoria" (GUIA-FRONTEND-LOJA-MARCAS-ORIGINAIS).
+        return (
+          originalBrands && (
+            <CategorySlider
+              key={block.id}
+              categories={toBrandCards(originalBrands)}
+              title="Marcas Originais"
+              sectionId="original-brands"
+            />
+          )
+        );
       case "productsGrid":
         return <HomeProductsGrid key={block.id} />;
       case "bestSellers":
         return <BestSellersSlider key={block.id} id={block.id} title={block.title} href={block.href} products={block.products} />;
       case "bannerPair":
-        return <BannerPairRow key={block.id} id={block.id} banners={block.banners} />;
+        return <BannerPairRow key={block.id} id={block.id} leftWidthPercent={block.leftWidthPercent} banners={block.banners} />;
     }
   }
 

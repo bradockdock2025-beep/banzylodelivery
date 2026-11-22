@@ -17,10 +17,14 @@ export async function getCatalogFiltersV2(
   params: CatalogQueryParams
 ): Promise<CatalogV2FiltersResponseApi | null> {
   try {
-    return await apiFetch<CatalogV2FiltersResponseApi>(
+    const res = await apiFetch<CatalogV2FiltersResponseApi>(
       `/catalog/filters?${buildCatalogQueryString(params)}`,
       { revalidate: REVALIDATE.catalogFilters }
     );
+    // Without a valid `nav` (e.g. the /marcas brand page, brand-only) the API
+    // answers in the OLD catalog shape — no mode/onSale/inStock — which this
+    // sidebar can't read. Treat it as "no filters" instead of crashing.
+    return res?.mode === "typed" ? res : null;
   } catch (err) {
     if (process.env.NODE_ENV !== "production") console.error("getCatalogFiltersV2 failed:", err);
     return null;

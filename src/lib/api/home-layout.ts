@@ -20,15 +20,26 @@ export interface BestSellersBlock {
 export interface BannerPairBlock {
   id: string;
   type: "bannerPair";
+  /** Left column share on wide screens, always 20–80 (50 = equal columns). */
+  leftWidthPercent: number;
   banners: [PairBannerApi, PairBannerApi];
 }
 
 export type HomeBlock = { id: string; type: FixedHomeBlockType } | BestSellersBlock | BannerPairBlock;
 
-const FIXED_TYPES: FixedHomeBlockType[] = ["hero", "trustBar", "categories", "superOfertas", "promoBanners", "productsGrid"];
+const FIXED_TYPES: FixedHomeBlockType[] = [
+  "hero",
+  "trustBar",
+  "categories",
+  "superOfertas",
+  "promoBanners",
+  "productsGrid",
+  "originalBrands",
+];
 
-// Request failed → today's fixed order, no new blocks (GUIA_FRONTEND_LOJA_HOME_LAYOUT.md §1).
-const FALLBACK_LAYOUT: HomeBlock[] = FIXED_TYPES.map((type) => ({ id: type, type }));
+// Request failed → the original fixed order, no newer blocks (GUIA_FRONTEND_LOJA_HOME_LAYOUT.md §1).
+const FALLBACK_TYPES: FixedHomeBlockType[] = ["hero", "trustBar", "categories", "superOfertas", "promoBanners", "productsGrid"];
+const FALLBACK_LAYOUT: HomeBlock[] = FALLBACK_TYPES.map((type) => ({ id: type, type }));
 
 function isFixedType(type: string): type is FixedHomeBlockType {
   return (FIXED_TYPES as string[]).includes(type);
@@ -57,9 +68,21 @@ export async function getHomeLayout(locale: string): Promise<HomeBlock[]> {
         products: block.products.map(toProductCardVM),
       });
     } else if (block.type === "bannerPair" && "banners" in block) {
-      const { banners } = block as BannerPairBlockApi;
-      if (banners.length === 2) blocks.push({ id: block.id, type: "bannerPair", banners: [banners[0], banners[1]] });
+      const { banners, leftWidthPercent } = block as BannerPairBlockApi;
+      if (banners.length === 2) {
+        blocks.push({
+          id: block.id,
+          type: "bannerPair",
+          leftWidthPercent: toLeftWidth(leftWidthPercent),
+          banners: [banners[0], banners[1]],
+        });
+      }
     }
   }
   return blocks;
+}
+
+// Missing or out-of-range → 50 (equal columns, the previous behaviour).
+function toLeftWidth(value: number | undefined): number {
+  return typeof value === "number" && value >= 20 && value <= 80 ? value : 50;
 }

@@ -1,4 +1,7 @@
 import { apiFetch } from "./http";
+import { toQuoteVM } from "./orders";
+import type { CustomerOrderQuoteApi } from "@/types/api/order";
+import type { OrderQuoteVM } from "@/types/view/order";
 import type {
   CreateCustomerOrderFromOfferResponseApi,
   CreateCustomerCartOrderResponseApi,
@@ -17,6 +20,23 @@ import type {
 // purchase from an accepted offer (GUIA-INTEGRACAO-COMPRA.md §2 passo 3/4 +
 // "Variante: checkout a partir de oferta aceita"). Deliberately NOT a full
 // orders module — no history list/tracking/cancel here, see the plan.
+
+// Logged-in cart quote with coupons (GUIA_FRONTEND_CUPOES.md §5): totals,
+// the applied coupon, and which wallet coupons also fit. couponIds omitted =
+// the server picks the best; [] = no wallet coupons.
+export async function quoteCustomerOrder(
+  accessToken: string,
+  cartToken: string,
+  input: { addressId?: string; promoCode?: string; couponIds?: string[]; refCode?: string }
+): Promise<OrderQuoteVM> {
+  const api = await apiFetch<CustomerOrderQuoteApi>("/customers/orders/quote", {
+    method: "POST",
+    headers: { ...authHeaders(accessToken), "x-cart-token": cartToken },
+    body: JSON.stringify(input),
+    revalidate: false,
+  });
+  return toQuoteVM(api);
+}
 
 function authHeaders(accessToken: string) {
   return { Authorization: `Bearer ${accessToken}` };
@@ -49,7 +69,15 @@ export async function createCustomerOrderFromOffer(
 export async function createCustomerOrderFromCart(
   accessToken: string,
   cartToken: string,
-  input: { addressId: string; paymentMethod: "stripe" | "cod"; locale?: string }
+  input: {
+    addressId: string;
+    paymentMethod: "stripe" | "cod";
+    locale?: string;
+    // Coupons (GUIA_FRONTEND_CUPOES.md §5) — same values as the last quote.
+    promoCode?: string;
+    couponIds?: string[];
+    refCode?: string;
+  }
 ): Promise<CreatedCartOrderVM> {
   const api = await apiFetch<CreateCustomerCartOrderResponseApi>("/customers/orders", {
     method: "POST",

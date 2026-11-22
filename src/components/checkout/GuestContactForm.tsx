@@ -29,8 +29,11 @@ export default function GuestContactForm({
   isSubmitting,
   error,
   disabled,
+  onCountryChange,
 }: {
   onSubmit: (input: { phone: string; country: string }) => void;
+  /** Lets the checkout re-quote (coupons, shipping) for the chosen country. */
+  onCountryChange?: (country: string) => void;
   isSubmitting: boolean;
   error: string | null;
   /** true when the cart has an unavailable line — quoting would fail anyway. */
@@ -67,7 +70,11 @@ export default function GuestContactForm({
         <Combobox
           items={countryItems}
           value={selectedCountryItem}
-          onValueChange={(item) => setCountry((item?.value as Country | undefined) ?? DEFAULT_COUNTRY)}
+          onValueChange={(item) => {
+            const next = (item?.value as Country | undefined) ?? DEFAULT_COUNTRY;
+            setCountry(next);
+            onCountryChange?.(next);
+          }}
         >
           <ComboboxInputGroup className={UNDERLINE_FIELD}>
             <ComboboxInput placeholder="Search country…" />

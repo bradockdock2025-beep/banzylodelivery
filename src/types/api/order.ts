@@ -1,3 +1,5 @@
+import type { CouponErrorApi, QuoteCouponApi, QuotePromotionApi, WalletOptionApi } from "./coupon";
+
 // Shape of the guest checkout endpoints (GUIA-INTEGRACAO-AUTENTICACAO.md §7,
 // GUIA-INTEGRACAO-COMPRA.md §1). Guest-only for now — the logged-in
 // `/customers/orders*` variant is a separate, deferred integration.
@@ -22,11 +24,26 @@ export interface OrderQuoteItemApi {
 
 // GET /orders/guest/quote?country=XX
 export interface GuestOrderQuoteApi {
-  items: OrderQuoteItemApi[];
+  items: Array<OrderQuoteItemApi & { discountAmount?: number }>;
   subtotal: string;
   shippingAmount: string;
   totalAmount: string;
   isPresaleOrder: boolean;
+  // Coupons (GUIA_FRONTEND_CUPOES.md §5).
+  discountAmount?: string | number;
+  shippingDiscountAmount?: string | number;
+  /** The discount applied — a coupon or an automatic promotion. */
+  promotion?: QuotePromotionApi | null;
+  /** The shopper's own coupon (code or wallet), if it stuck. */
+  coupon?: QuoteCouponApi | null;
+  shippingPromotion?: QuotePromotionApi | null;
+  couponError?: CouponErrorApi | null;
+}
+
+// POST /customers/orders/quote — guest quote fields plus the wallet choices.
+export interface CustomerOrderQuoteApi extends GuestOrderQuoteApi {
+  couponAlternatives?: WalletOptionApi[];
+  couponsNotApplicable?: WalletOptionApi[];
 }
 
 // POST /orders/guest response

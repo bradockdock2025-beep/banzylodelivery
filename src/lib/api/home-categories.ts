@@ -17,6 +17,9 @@ export interface HomeCategoryCardVM {
   icon: string | null;
   /** No-image fallback background; null = the slider's own gradients. */
   backgroundColor: string | null;
+  /** Text drawn over the image — only for banners uploaded without text in
+   * the art (brand banners with title/subtitle/ctaLabel set). */
+  overlay?: { title: string | null; subtitle: string | null; ctaLabel: string | null } | null;
 }
 
 // "Compre por categoria" slider (Home Redesign V2), right under the TrustBar.

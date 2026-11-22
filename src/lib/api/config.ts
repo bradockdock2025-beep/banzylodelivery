@@ -38,6 +38,9 @@ export const REVALIDATE = {
   // Home "Compre por categoria" banners — backend caches 5min too and clears
   // it on every admin change (GUIA-FRONTEND-LOJA-BANNERS-CATEGORIA §4).
   categoryBanners: 300,
+  // "Marcas Originais" slider — the backend caches 10 min and clears it on
+  // every admin change (GUIA-FRONTEND-LOJA-MARCAS-ORIGINAIS).
+  originalBrands: 300,
   // GET /site/config (home section switches + header) and the home promo
   // banners — GUIA_FRONTEND_LOJA_BANNERS_E_CONFIG_SITE.md §4.
   siteConfig: 60,

@@ -38,6 +38,11 @@ export type CheckoutCartVM =
       paymentMethod: "cod";
       /** ISO date — the emailed code stops working after this. */
       codExpiresAt: string | null;
+    }
+  | {
+      /** The requested coupon no longer fits (400 COUPON_*): show the message and re-quote. */
+      paymentMethod: null;
+      couponErrorMessage: string;
     };
 
 export interface CustomerOrderLineVM {

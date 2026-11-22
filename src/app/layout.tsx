@@ -15,6 +15,7 @@ import { CustomerAuthProvider } from "@/components/providers/CustomerAuthProvide
 import { SiteFeaturesProvider } from "@/components/providers/SiteFeaturesProvider";
 import CartDrawer from "@/components/cart/CartDrawer";
 import CheckoutModal from "@/components/checkout/CheckoutModal";
+import RefLinkCapture from "@/components/coupons/RefLinkCapture";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 />
                 <main className="flex-1">{children}</main>
                 <Footer contact={topBar?.contact ?? null} />
+                <RefLinkCapture />
                 {features.cart.enabled && (
                   <>
                     <CartDrawer />

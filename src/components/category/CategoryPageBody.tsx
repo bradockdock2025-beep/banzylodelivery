@@ -44,6 +44,8 @@ export default function CategoryPageBody({
   initialSection = "",
   omitDefaultSort = false,
   header,
+  fixedBrand,
+  emptyMessage,
 }: {
   nav: string;
   /** Resolved server-side from the locale cookie (page.tsx) — LanguageSelector.tsx
@@ -65,6 +67,12 @@ export default function CategoryPageBody({
   /** Page title block rendered on the same row as the tabs (title left,
    * tabs right on wide screens; stacked on phones). */
   header?: ReactNode;
+  /** Brand page: this brand slug is always sent and never cleared by the
+   * filters (GUIA-FRONTEND-LOJA-MARCAS-ORIGINAIS). */
+  fixedBrand?: string;
+  /** Shown instead of "Nenhum produto com estes filtros" when nothing is
+   * filtered and the page itself has no products (e.g. a new brand). */
+  emptyMessage?: string;
 }) {
   const [state, setState] = useState<FullState>(initialState);
   const [section, setSection] = useState(initialSection);
@@ -112,7 +120,7 @@ export default function CategoryPageBody({
       categoryId: state.categoryId,
       nav,
       section: section || undefined,
-      brand: state.brand,
+      brand: fixedBrand ? [fixedBrand] : state.brand,
       facets: state.facets,
       minPrice: state.minPrice,
       maxPrice: state.maxPrice,
@@ -263,7 +271,9 @@ export default function CategoryPageBody({
 
         <div className="flex-1">
           <ActiveFilters filters={filters} state={state} onChange={handleFilterChange} onClearAll={handleClearAll} />
-          {products.length === 0 ? (
+          {products.length === 0 && activeCount === 0 && emptyMessage ? (
+            <p className="py-24 text-center text-neutral-500">{emptyMessage}</p>
+          ) : products.length === 0 ? (
             <div className="flex flex-col items-center gap-4 py-24 text-center">
               <p className="text-neutral-500">Nenhum produto com estes filtros.</p>
               <button

@@ -54,6 +54,7 @@ import {
 import type { CreateCustomerOfferVM, OfferVM } from "@/types/view/offer";
 import type { CustomerOrderVM, CheckoutCartVM } from "@/types/view/customer-order";
 import { ApiError } from "@/lib/api/http";
+import { couponApiErrorMessage } from "@/lib/coupons";
 import { hasLoggedInHint, setLoggedInHint, clearLoggedInHint } from "@/lib/customer-session";
 
 // Customer account (GUIA-INTEGRACAO-AUTENTICACAO.md §1) — mounted once in the
@@ -125,7 +126,14 @@ export interface CustomerAuthContextValue {
     publishableKey: string;
   } | null>;
   /** Cart checkout for a logged-in customer. Stripe: creates the order + PaymentIntent. COD: creates the order and emails a code. */
-  checkoutCart: (input: { cartToken: string; addressId: string; paymentMethod: "stripe" | "cod" }) => Promise<CheckoutCartVM | null>;
+  checkoutCart: (input: {
+    cartToken: string;
+    addressId: string;
+    paymentMethod: "stripe" | "cod";
+    promoCode?: string;
+    couponIds?: string[];
+    refCode?: string;
+  }) => Promise<CheckoutCartVM | null>;
   /** COD step 2. Wrong codes are returned (not thrown) so the UI can show attempts left. */
   confirmCod: (orderId: string, code: string) => Promise<
     | { ok: true }
@@ -137,6 +145,8 @@ export interface CustomerAuthContextValue {
     | { ok: false; cooldownSeconds: number | null }
   >;
   getOrder: (orderId: string) => Promise<CustomerOrderVM | null>;
+  /** Any Bearer call with the session's refresh-once-on-401 (coupons, quotes). Throws when logged out. */
+  callAuthed: <T>(fn: (token: string) => Promise<T>) => Promise<T>;
 
   clearError: () => void;
 }
@@ -614,7 +624,14 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   // convertOfferToOrder). COD = create order only; the code is confirmed later
   // via confirmCod. The cart token comes from the caller (CartProvider owns it).
   const checkoutCart = useCallback(
-    async (input: { cartToken: string; addressId: string; paymentMethod: "stripe" | "cod" }) => {
+    async (input: {
+      cartToken: string;
+      addressId: string;
+      paymentMethod: "stripe" | "cod";
+      promoCode?: string;
+      couponIds?: string[];
+      refCode?: string;
+    }) => {
       setIsBusy(true);
       setError(null);
       try {
@@ -622,6 +639,9 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           createCustomerOrderFromCartApi(token, input.cartToken, {
             addressId: input.addressId,
             paymentMethod: input.paymentMethod,
+            promoCode: input.promoCode,
+            couponIds: input.couponIds,
+            refCode: input.refCode,
           })
         );
         if (created.paymentMethod === "cod") {
@@ -636,6 +656,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           publishableKey: paid.publishableKey,
         };
       } catch (err) {
+        const couponMessage = couponApiErrorMessage(err);
+        if (couponMessage) return { paymentMethod: null, couponErrorMessage: couponMessage };
         setError(messageFor(err));
         return null;
       } finally {
@@ -733,6 +755,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       confirmCod,
       resendCod,
       getOrder,
+      callAuthed,
       clearError,
     }),
     [
@@ -768,6 +791,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       confirmCod,
       resendCod,
       getOrder,
+      callAuthed,
       clearError,
     ]
   );

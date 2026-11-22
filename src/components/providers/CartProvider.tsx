@@ -40,6 +40,9 @@ interface CartContextValue {
   openCheckout: () => void;
   closeCheckout: () => void;
   addItem: (variantId: string, quantity?: number) => Promise<void>;
+  /** The current cart token, creating an empty cart first if there's none
+   * (partner links, GUIA_FRONTEND_CUPOES.md §4). Concurrent calls share one request. */
+  ensureCartToken: () => Promise<string>;
   setItemQuantity: (variantId: string, quantity: number) => Promise<void>;
   removeItem: (variantId: string) => Promise<void>;
   emptyCart: () => Promise<void>;
@@ -147,6 +150,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [updateCart]
   );
 
+  const ensuringRef = useRef<Promise<string> | null>(null);
+  const ensureCartToken = useCallback(async () => {
+    if (tokenRef.current) return tokenRef.current;
+    ensuringRef.current ??= getCart("")
+      .then(({ cart: fresh, token }) => {
+        tokenRef.current = token;
+        writeCartToken(token);
+        updateCart(fresh);
+        return token;
+      })
+      .finally(() => {
+        ensuringRef.current = null;
+      });
+    return ensuringRef.current;
+  }, [updateCart]);
+
   const addItem = useCallback(
     async (variantId: string, quantity = 1) => {
       try {
@@ -235,11 +254,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       },
       closeCheckout: () => setIsCheckoutOpen(false),
       addItem,
+      ensureCartToken,
       setItemQuantity,
       removeItem,
       emptyCart,
     }),
-    [cart, isOpen, isCheckoutOpen, isBusy, error, addItem, setItemQuantity, removeItem, emptyCart]
+    [cart, isOpen, isCheckoutOpen, isBusy, error, addItem, ensureCartToken, setItemQuantity, removeItem, emptyCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

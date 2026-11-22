@@ -7,6 +7,7 @@ import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
 import { Spinner } from "@/components/ui/spinner";
 
 const ACCOUNT_NAV = [
+  { href: "/account/coupons", label: "Os meus cupões" },
   { href: "/account/security", label: "Security" },
   { href: "/account/addresses", label: "Addresses" },
   { href: "/account/privacy", label: "Privacy & Data" },

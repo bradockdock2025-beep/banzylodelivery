@@ -9,6 +9,7 @@ import ProductInfoAccordions from "./ProductInfoAccordions";
 import MakeOfferModal from "./MakeOfferModal";
 import ProductPriceRow from "./ProductPriceRow";
 import VariantPicker from "./VariantPicker";
+import ProductCoupons from "@/components/coupons/ProductCoupons";
 import { formatPrice } from "@/lib/format-price";
 
 // Right column of the product detail page. All product data comes from the
@@ -115,6 +116,7 @@ export default function ProductPurchasePanel({ product }: { product: ProductDeta
           Estado: <span className="font-semibold text-ink">{product.condition.grade}</span>
         </p>
       )}
+      <ProductCoupons productId={product.id} />
 
       <div className="mt-8">
         <VariantPicker

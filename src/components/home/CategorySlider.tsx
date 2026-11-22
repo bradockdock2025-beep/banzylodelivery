@@ -38,7 +38,16 @@ const PLACEHOLDER_GRADIENTS = [
 // in below sm when the admin uploaded one). A card without one renders that
 // same composition in HTML — admin backgroundColor or a gradient, name,
 // "Ver mais →" and the category's lucide icon standing in for the photo.
-export default function CategorySlider({ categories }: { categories: HomeCategoryCardVM[] }) {
+export default function CategorySlider({
+  categories,
+  title = "Compre por categoria",
+  sectionId = "category-slider",
+}: {
+  categories: HomeCategoryCardVM[];
+  /** Same slider for "Marcas Originais" (GUIA-FRONTEND-LOJA-MARCAS-ORIGINAIS). */
+  title?: string;
+  sectionId?: string;
+}) {
   const scrollerRef = useRef<HTMLUListElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -65,10 +74,10 @@ export default function CategorySlider({ categories }: { categories: HomeCategor
   };
 
   return (
-    <section aria-labelledby="category-slider-title" className="bg-white">
+    <section aria-labelledby={`${sectionId}-title`} className="bg-white">
       <div className={`${SITE_CONTAINER} py-10 lg:py-14`}>
-        <h2 id="category-slider-title" className="text-xl font-bold text-ink sm:text-2xl 3xl:text-[28px]">
-          Compre por categoria
+        <h2 id={`${sectionId}-title`} className="text-xl font-bold text-ink sm:text-2xl 3xl:text-[28px]">
+          {title}
         </h2>
 
         <div className="group/slider relative mt-6 lg:mt-8">
@@ -129,6 +138,7 @@ function CategoryCard({
       <Link
         href={category.href}
         className="group relative block h-full overflow-hidden rounded-[3px] bg-ink transition-shadow duration-300 hover:shadow-[0_14px_32px_-16px_rgba(11,15,20,0.55)]"
+        style={category.desktopImage && category.backgroundColor ? { backgroundColor: category.backgroundColor } : undefined}
       >
         {category.desktopImage ? (
           <picture>
@@ -144,12 +154,35 @@ function CategoryCard({
               onLoad={measure}
               className="absolute inset-0 h-full w-full scale-[1.06] object-cover transition-transform duration-500 group-hover:scale-[1.09]"
             />
+            {category.overlay && <BannerOverlay overlay={category.overlay} />}
           </picture>
         ) : (
           <PlaceholderBanner category={category} gradient={gradient} />
         )}
       </Link>
     </li>
+  );
+}
+
+// Text over a "clean" banner (no text in the art), in the same layout the
+// banner art uses: title + subtitle top-left, "Ver mais →" bottom-left, on a
+// left-side shade so it reads over any photo.
+function BannerOverlay({ overlay }: { overlay: NonNullable<HomeCategoryCardVM["overlay"]> }) {
+  return (
+    <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-r from-black/55 via-black/20 to-transparent p-5 sm:p-6 3xl:p-7">
+      <div className="max-w-[70%]">
+        {overlay.title && (
+          <h3 className="text-xl font-bold leading-tight text-white sm:text-2xl 3xl:text-[30px]">{overlay.title}</h3>
+        )}
+        {overlay.subtitle && <p className="mt-1 text-sm text-white/90 sm:text-base">{overlay.subtitle}</p>}
+      </div>
+      {overlay.ctaLabel && (
+        <span className="flex items-center gap-2 text-sm font-semibold text-white 3xl:text-base">
+          {overlay.ctaLabel}
+          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" strokeWidth={2.25} />
+        </span>
+      )}
+    </div>
   );
 }
 

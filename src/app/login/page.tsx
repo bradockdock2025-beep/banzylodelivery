@@ -26,7 +26,7 @@ export default function LoginPage() {
 
   async function handlePasswordSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (await login({ email, password })) router.push("/account");
+    if (await login({ email, password })) router.push(afterLoginPath());
   }
 
   async function handleRequestOtp(e: React.FormEvent) {
@@ -35,7 +35,7 @@ export default function LoginPage() {
   }
 
   async function handleVerifyOtp(code: string) {
-    if (await verifyOtp({ email, token: code })) router.push("/account");
+    if (await verifyOtp({ email, token: code })) router.push(afterLoginPath());
   }
 
   return (
@@ -168,4 +168,11 @@ export default function LoginPage() {
       </p>
     </div>
   );
+}
+
+// ?next=/cupons (e.g. "Entrar para recolher") brings the shopper back after
+// signing in. Only same-site paths — never "//host" or a full URL.
+function afterLoginPath(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/account";
 }

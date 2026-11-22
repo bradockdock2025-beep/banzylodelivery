@@ -1,6 +1,7 @@
 import { apiFetch } from "./http";
 import type {
   GuestOrderQuoteApi,
+  CustomerOrderQuoteApi,
   CreateGuestOrderApi,
   GuestOrderApi,
 } from "@/types/api/order";
@@ -11,7 +12,9 @@ import type { OrderQuoteVM, CreateGuestOrderVM, GuestOrderVM } from "@/types/vie
 // NOT swallow errors: the UI needs ApiError.code (CART_EMPTY,
 // ITEMS_UNAVAILABLE, INSUFFICIENT_STOCK, ...) to react per-case.
 
-function toQuoteVM(api: GuestOrderQuoteApi): OrderQuoteVM {
+// Shared by the guest and the customer quote (the customer one adds the
+// wallet alternatives) — GUIA_FRONTEND_CUPOES.md §5.
+export function toQuoteVM(api: CustomerOrderQuoteApi): OrderQuoteVM {
   return {
     items: api.items.map((it) => ({
       variantId: it.variantId,
@@ -25,12 +28,28 @@ function toQuoteVM(api: GuestOrderQuoteApi): OrderQuoteVM {
     shippingAmount: Number(api.shippingAmount),
     totalAmount: Number(api.totalAmount),
     isPresaleOrder: api.isPresaleOrder,
+    discountAmount: Number(api.discountAmount ?? 0),
+    shippingDiscountAmount: Number(api.shippingDiscountAmount ?? 0),
+    promotionName: api.promotion?.label || api.promotion?.name || null,
+    coupon: api.coupon
+      ? {
+          name: api.coupon.label || api.coupon.name,
+          code: api.coupon.code,
+          type: api.coupon.type,
+          source: api.coupon.source,
+          customerCouponId: api.coupon.customerCouponId,
+        }
+      : null,
+    couponError: api.couponError ?? null,
+    couponAlternatives: api.couponAlternatives ?? [],
+    couponsNotApplicable: api.couponsNotApplicable ?? [],
   };
 }
 
-export async function getGuestQuote(cartToken: string, country: string): Promise<OrderQuoteVM> {
+export async function getGuestQuote(cartToken: string, country: string, promoCode?: string): Promise<OrderQuoteVM> {
+  const promo = promoCode ? `&promoCode=${encodeURIComponent(promoCode)}` : "";
   const api = await apiFetch<GuestOrderQuoteApi>(
-    `/orders/guest/quote?country=${encodeURIComponent(country)}`,
+    `/orders/guest/quote?country=${encodeURIComponent(country)}${promo}`,
     { headers: { "x-cart-token": cartToken }, revalidate: false }
   );
   return toQuoteVM(api);
@@ -38,7 +57,7 @@ export async function getGuestQuote(cartToken: string, country: string): Promise
 
 export async function createGuestOrder(
   cartToken: string,
-  input: { phone: string; country: string; locale?: string }
+  input: { phone: string; country: string; locale?: string; promoCode?: string; refCode?: string }
 ): Promise<CreateGuestOrderVM> {
   const api = await apiFetch<CreateGuestOrderApi>("/orders/guest", {
     method: "POST",

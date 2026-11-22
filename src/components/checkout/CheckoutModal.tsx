@@ -8,12 +8,18 @@ import { useCart } from "@/components/providers/CartProvider";
 import { useCustomerAuth } from "@/components/providers/CustomerAuthProvider";
 import { readCartToken } from "@/lib/cart-token";
 import { getGuestQuote, createGuestOrder } from "@/lib/api/orders";
+import { quoteCustomerOrder } from "@/lib/api/customer-orders";
 import { ApiError } from "@/lib/api/http";
+import { couponApiErrorMessage, couponErrorMessage, isCouponNotice } from "@/lib/coupons";
+import { readRef } from "@/lib/ref-code";
+import type { OrderQuoteVM } from "@/types/view/order";
+import type { WalletOptionApi } from "@/types/api/coupon";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { AddressVM } from "@/types/view/customer";
 import GuestContactForm from "./GuestContactForm";
 import StripePaymentForm from "./StripePaymentForm";
 import CodConfirmation from "./CodConfirmation";
+import CheckoutCoupons from "./CheckoutCoupons";
 
 // Two checkout paths, chosen by whether a customer session exists:
 //   - logged in  → POST /customers/orders (Bearer + x-cart-token), saved address,
@@ -62,7 +68,7 @@ interface PaymentSession {
 export default function CheckoutModal() {
   const router = useRouter();
   const { cart, isCheckoutOpen, closeCheckout, emptyCart } = useCart();
-  const { customer, isLoading: authLoading, error: authError, getAddresses, checkoutCart } = useCustomerAuth();
+  const { customer, isLoading: authLoading, error: authError, getAddresses, checkoutCart, callAuthed } = useCustomerAuth();
   const [step, setStep] = useState<Step>("contact");
   const [payment, setPayment] = useState<PaymentSession | null>(null);
   const [cod, setCod] = useState<CodSession | null>(null);
@@ -75,6 +81,18 @@ export default function CheckoutModal() {
   const [addresses, setAddresses] = useState<AddressVM[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Coupons (GUIA_FRONTEND_CUPOES.md §5). Every change re-quotes; the order
+  // is then placed with exactly what the last quote accepted.
+  const [quote, setQuote] = useState<OrderQuoteVM | null>(null);
+  // Key of the last quote request that finished — "quoting" is derived from it.
+  const [quotedKey, setQuotedKey] = useState<string | null>(null);
+  // Code sent with the quote/order. A partner link's code is prefilled (§4).
+  const [promoCode, setPromoCode] = useState("");
+  const [codeMessage, setCodeMessage] = useState<{ text: string; notice: boolean } | null>(null);
+  // undefined = the server picks the best wallet coupon; [] = none.
+  const [couponIds, setCouponIds] = useState<string[] | undefined>(undefined);
+  const [guestCountry, setGuestCountry] = useState("AO");
 
   const isLoggedIn = !!customer;
 
@@ -106,6 +124,82 @@ export default function CheckoutModal() {
     setAddresses(null);
     setIsSubmitting(false);
     setError(null);
+    setQuote(null);
+    setQuotedKey(null);
+    setCodeMessage(null);
+    setCouponIds(undefined);
+    setGuestCountry("AO");
+  }
+
+  // Prefill the partner link's code each time the checkout opens
+  // (render-time "adjust state when a value changes", like Header.tsx).
+  const [wasOpen, setWasOpen] = useState(isCheckoutOpen);
+  if (isCheckoutOpen !== wasOpen) {
+    setWasOpen(isCheckoutOpen);
+    if (isCheckoutOpen) setPromoCode(readRef()?.code ?? "");
+  }
+
+  const addressId = addresses?.[0]?.id;
+  const couponIdsKey = couponIds === undefined ? "auto" : couponIds.join(",");
+  const canQuote = isCheckoutOpen && step === "contact" && (!customer || !!addressId);
+  const requestKey = [customer?.id ?? "guest", addressId, guestCountry, promoCode, couponIdsKey].join("|");
+  const isQuoting = canQuote && quotedKey !== requestKey;
+
+  useEffect(() => {
+    if (!canQuote) return; // logged in: wait for the address
+    const cartToken = readCartToken();
+    if (!cartToken) return;
+    let cancelled = false;
+    const refCode = readRef()?.refCode;
+    const request = customer
+      ? callAuthed((token) =>
+          quoteCustomerOrder(token, cartToken, { addressId, promoCode: promoCode || undefined, couponIds, refCode })
+        )
+      : getGuestQuote(cartToken, guestCountry, promoCode || undefined);
+    request
+      .then((next) => {
+        if (cancelled) return;
+        setQuote(next);
+        const couponError = next.couponError;
+        if (couponError && promoCode) {
+          const notice = isCouponNotice(couponError.code);
+          setCodeMessage({ text: couponErrorMessage(couponError), notice });
+          // A refused code is dropped so the order isn't rejected with it.
+          if (!notice) setPromoCode("");
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const couponMessage = couponApiErrorMessage(err);
+        if (couponMessage) setCodeMessage({ text: couponMessage, notice: false });
+        // Other quote errors (empty cart…) surface on submit, as before.
+      })
+      .finally(() => {
+        if (!cancelled) setQuotedKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canQuote, requestKey]);
+
+  function applyCode(code: string) {
+    setCodeMessage(null);
+    setPromoCode(code);
+  }
+
+  function removeCode() {
+    setCodeMessage(null);
+    setPromoCode("");
+  }
+
+  // Max 1 discount + 1 free-shipping coupon: keep the applied one of the other kind.
+  function chooseWalletCoupon(option: WalletOptionApi) {
+    const applied = quote?.coupon?.source === "wallet" ? quote.coupon : null;
+    const isShipping = (type: string) => type === "free_shipping";
+    const keep =
+      applied?.customerCouponId && isShipping(applied.type) !== isShipping(option.type) ? [applied.customerCouponId] : [];
+    setCouponIds([option.customerCouponId, ...keep]);
   }
 
   useBodyScrollLock(isCheckoutOpen);
@@ -138,8 +232,12 @@ export default function CheckoutModal() {
       // before committing to an order — its numbers aren't shown in this
       // modal (no order-summary sidebar in the reference UI), the created
       // order's own total is authoritative anyway.
-      await getGuestQuote(token, input.country);
-      const created = await createGuestOrder(token, input);
+      await getGuestQuote(token, input.country, promoCode || undefined);
+      const created = await createGuestOrder(token, {
+        ...input,
+        promoCode: promoCode || undefined,
+        refCode: readRef()?.refCode,
+      });
       setPayment({
         clientSecret: created.clientSecret,
         publishableKey: created.publishableKey,
@@ -152,7 +250,15 @@ export default function CheckoutModal() {
       emptyCart().catch(() => {});
       setStep("payment");
     } catch (err) {
-      setError(messageFor(err));
+      // A coupon that stopped fitting (400 COUPON_*) or 429: message under the
+      // code field, code dropped, and the quote reruns.
+      const couponMessage = couponApiErrorMessage(err);
+      if (couponMessage) {
+        setCodeMessage({ text: couponMessage, notice: false });
+        setPromoCode("");
+      } else {
+        setError(messageFor(err));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -175,8 +281,20 @@ export default function CheckoutModal() {
 
     setIsSubmitting(true);
     setError(null);
-    const result = await checkoutCart({ cartToken: token, addressId, paymentMethod: paymentChoice });
-    if (result?.paymentMethod === "stripe") {
+    const result = await checkoutCart({
+      cartToken: token,
+      addressId,
+      paymentMethod: paymentChoice,
+      promoCode: promoCode || undefined,
+      couponIds,
+      refCode: readRef()?.refCode,
+    });
+    if (result?.paymentMethod === null) {
+      setCodeMessage({ text: result.couponErrorMessage, notice: false });
+      // Drop the refused code / wallet pick and let the quote choose again.
+      setPromoCode("");
+      setCouponIds(undefined);
+    } else if (result?.paymentMethod === "stripe") {
       setPayment({
         clientSecret: result.clientSecret,
         publishableKey: result.publishableKey,
@@ -246,8 +364,23 @@ export default function CheckoutModal() {
                 continue.
               </p>
             )}
+            <CheckoutCoupons
+              quote={quote}
+              isQuoting={isQuoting}
+              appliedCode={promoCode}
+              codeMessage={codeMessage?.text ?? null}
+              codeMessageIsNotice={codeMessage?.notice ?? false}
+              onApplyCode={applyCode}
+              onRemoveCode={removeCode}
+              onUseWalletCoupon={chooseWalletCoupon}
+              onWalletAuto={() => setCouponIds(undefined)}
+              onWalletNone={() => setCouponIds([])}
+              showWallet={false}
+              walletMode="auto"
+            />
             <GuestContactForm
               onSubmit={handleGuestSubmit}
+              onCountryChange={setGuestCountry}
               isSubmitting={isSubmitting}
               error={error}
               disabled={hasUnavailable}
@@ -283,6 +416,20 @@ export default function CheckoutModal() {
                     {shippingAddress.state ? `, ${shippingAddress.state}` : ""} — {shippingAddress.country}
                   </p>
                 )}
+                <CheckoutCoupons
+                  quote={quote}
+                  isQuoting={isQuoting}
+                  appliedCode={promoCode}
+                  codeMessage={codeMessage?.text ?? null}
+                  codeMessageIsNotice={codeMessage?.notice ?? false}
+                  onApplyCode={applyCode}
+                  onRemoveCode={removeCode}
+                  onUseWalletCoupon={chooseWalletCoupon}
+                  onWalletAuto={() => setCouponIds(undefined)}
+                  onWalletNone={() => setCouponIds([])}
+                  showWallet
+                  walletMode={couponIds === undefined ? "auto" : couponIds.length === 0 ? "none" : "manual"}
+                />
                 <fieldset className="mt-6 space-y-3">
                   <legend className="mb-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                     Payment method
