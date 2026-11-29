@@ -4,25 +4,29 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* `3xl` (1700px): where the Home Redesign V2 header switches to the
- * template's exact sizes/spacing (the template is drawn at 1774px). A real
- * theme breakpoint, not an arbitrary min-[1700px] variant — Tailwind emits
- * arbitrary min-[] variants before the named ones, so `lg:` used to win over
- * them whenever both set the same property. */
-@theme {
-  --breakpoint-3xl: 106.25rem;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Home Redesign V2 brand palette (01_ENTENDIMENTO-TOPBAR-HERO.md §2):
-   * `brand` = yellow/amber accent, `ink` = near-black of the top bar. */
+  /* Banzylo Delivery — paleta (ESPEC-HOME-BANZYLO-DELIVERY.md, "Tokens").
+   * Regra de contraste: texto preto sobre amarelo, amarelo/branco sobre preto;
+   * nunca texto amarelo sobre branco. */
   --color-brand: #fcbc15;
+  --color-brand-strong: #f0a800;
+  --color-brand-soft: #fff4d1;
   --color-ink: #0b0f14;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --color-ink-950: #050404;
+  --color-ink-800: #151a21;
+  --color-ink-700: #222a35;
+  --color-line: #e6e8ec;
+  --color-surface-muted: #f5f6f8;
+  --color-muted-fg: #5b6470;
+  --color-whatsapp: #25d366;
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-montserrat);
+  --font-heading: var(--font-montserrat);
+  --shadow-card: 0 8px 24px -6px rgb(11 15 20 / 0.1);
+  --shadow-float: 0 24px 60px -12px rgb(11 15 20 / 0.28);
+  --shadow-cta: 0 10px 24px -8px rgb(252 188 21 / 0.6);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -59,138 +63,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* Short horizontal shake — draws the eye to a field that needs input
- * (e.g. "Escolha um tamanho" on the product page). Skipped for people who
- * asked the OS for reduced motion. */
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-6px); }
-  40%, 80% { transform: translateX(6px); }
-}
-
-.animate-shake {
-  animation: shake 0.4s ease-in-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-shake {
-    animation: none;
-  }
-}
-
-.animate-marquee {
-  width: max-content;
-  animation: marquee 24s linear infinite;
-}
-
-/* Dual-thumb price slider (FilterSidebar "Price" group): two native
-   <input type="range"> stacked on the same track. The input itself stays
-   invisible/non-interactive (pointer-events: none) so only its thumb can be
-   grabbed — otherwise whichever input is on top would swallow every click,
-   including drags meant for the thumb underneath. */
-input[type="range"].price-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  pointer-events: none;
-}
-input[type="range"].price-thumb::-webkit-slider-runnable-track {
-  -webkit-appearance: none;
-  background: transparent;
-}
-input[type="range"].price-thumb::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  pointer-events: auto;
-  height: 14px;
-  width: 14px;
-  border-radius: 9999px;
-  background: #000;
-  cursor: pointer;
-}
-input[type="range"].price-thumb::-moz-range-track {
-  background: transparent;
-}
-input[type="range"].price-thumb::-moz-range-thumb {
-  pointer-events: auto;
-  height: 14px;
-  width: 14px;
-  border: none;
-  border-radius: 9999px;
-  background: #000;
-  cursor: pointer;
-}
-
-/* Guest checkout phone field (react-phone-number-input, GuestContactForm.tsx)
-   — restyled from the library's boxed default to this site's underline
-   field look. Class names below (.PhoneInput*) are the library's own,
-   documented, stable hooks — not something we control the markup of. */
-.checkout-phone-input.PhoneInput {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.checkout-phone-input .PhoneInputCountry {
-  margin-right: 0;
-}
-.checkout-phone-input .PhoneInputCountrySelectArrow {
-  color: #a3a3a3; /* neutral-400 */
-  opacity: 1;
-}
-.checkout-phone-input .PhoneInputInput {
-  flex: 1;
-  border: none;
-  border-bottom: 1px solid #d4d4d4; /* neutral-300 */
-  background: transparent;
-  padding: 0 0 0.5rem;
-  font-size: 1rem;
-  color: #171717; /* neutral-900 */
-  outline: none;
-}
-.checkout-phone-input .PhoneInputInput:focus {
-  border-bottom-color: #171717;
-}
-
-/* Sell form phone field (react-phone-number-input, SellForm.tsx) — boxed
-   look to match the rest of that form's inputs (register page convention),
-   unlike checkout's underline style above. */
-.seller-phone-input.PhoneInput {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2.5rem;
-  border: 1px solid #d4d4d4; /* neutral-300 */
-  padding: 0 0.75rem;
-}
-.seller-phone-input .PhoneInputCountry {
-  margin-right: 0;
-}
-.seller-phone-input .PhoneInputCountrySelectArrow {
-  color: #a3a3a3; /* neutral-400 */
-  opacity: 1;
-}
-.seller-phone-input .PhoneInputInput {
-  flex: 1;
-  height: 100%;
-  border: none;
-  background: transparent;
-  font-size: 0.875rem;
-  color: #171717; /* neutral-900 */
-  outline: none;
-}
-.seller-phone-input:focus-within {
-  border-color: #171717;
 }
 
 :root {
@@ -268,11 +140,55 @@ input[type="range"].price-thumb::-moz-range-thumb {
   }
   body {
     @apply bg-background text-foreground;
-    /* Preserved from the pre-shadcn globals — site-wide body text stays on
-       this stack; shadcn/ui components pull Geist via --font-sans. */
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--font-inter), system-ui, sans-serif;
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+  }
+}
+
+/* ---------- Banzylo Delivery ---------- */
+
+/* Âncoras não ficam escondidas por baixo do cabeçalho fixo. */
+:target {
+  scroll-margin-top: 7rem;
+}
+
+/* Entrada das secções (components/delivery/ui/Reveal.tsx). */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.animate-float {
+  animation: float-y 5s ease-in-out infinite;
+}
+
+@keyframes step-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .animate-float {
+    animation: none;
   }
 }

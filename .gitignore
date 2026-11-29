@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Banzylo Delivery: material de recortes/PSD (191 MB). Só referência; o site usa public/delivery/
+/BANZYLO_DELIVERY_RECORTES/
