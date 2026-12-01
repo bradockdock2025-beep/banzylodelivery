@@ -11,27 +11,28 @@ type Props = {
   href?: string | null;
 };
 
+// O símbolo é horizontal (720×324): a altura manda, a largura acompanha.
 const sizes = {
-  sm: { mark: "size-10", name: "text-[17px]", slogan: "text-[10px]" },
-  md: { mark: "size-12 lg:size-14", name: "text-[19px] lg:text-[22px]", slogan: "text-[10.5px] lg:text-[11.5px]" },
-  lg: { mark: "size-16 lg:size-20", name: "text-[26px] lg:text-[32px]", slogan: "text-[12px] lg:text-[14px]" },
+  sm: { mark: "h-8", name: "text-[17px]", slogan: "text-[10px]" },
+  md: { mark: "h-9 lg:h-10 2xl:h-11", name: "text-[19px] lg:text-[21px] 2xl:text-[22px]", slogan: "text-[10.5px] lg:text-[11.5px]" },
+  lg: { mark: "h-12 lg:h-16", name: "text-[26px] lg:text-[32px]", slogan: "text-[12px] lg:text-[14px]" },
 };
 
 /**
- * Logo do template: saco amarelo com "B" (imagem) + nome escrito em HTML.
+ * Logo: símbolo "Bê Entrega em Movimento" (imagem) + nome escrito em HTML.
  * O nome em texto fica nítido em qualquer tamanho; os PNG dos recortes não.
  * `tone="dark"` = sobre fundo escuro ("BANZYLO" branco).
  */
 export function Logo({ tone = "light", slogan = true, size = "md", className, sloganClassName, href = "/" }: Props) {
   const s = sizes[size];
   const content = (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-2.5", className)}>
       <Image
-        src="/delivery/brand/logo-mark.png"
+        src="/delivery/brand/logo-be.webp"
         alt=""
-        width={256}
-        height={256}
-        className={cn(s.mark, "shrink-0 object-contain drop-shadow-[0_4px_10px_rgb(252_188_21/0.35)]")}
+        width={720}
+        height={324}
+        className={cn(s.mark, "w-auto shrink-0 object-contain")}
       />
       <span className="flex flex-col leading-none">
         <span

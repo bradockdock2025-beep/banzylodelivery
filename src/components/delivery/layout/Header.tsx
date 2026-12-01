@@ -42,7 +42,7 @@ export function Header() {
         >
           <Logo size="md" sloganClassName="max-sm:hidden" />
 
-          <nav aria-label="Principal" className="ml-auto hidden xl:block">
+          <nav aria-label="Principal" className="ml-auto hidden pl-4 xl:block">
             <ul className="flex items-center gap-0.5">
               {mainNav.map((item) =>
                 item.href === routes.services ? (
@@ -89,7 +89,7 @@ export function Header() {
 }
 
 const navItem =
-  "inline-flex h-11 items-center gap-1 rounded-xl px-2.5 text-[15px] whitespace-nowrap font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand 2xl:px-3";
+  "inline-flex h-11 items-center gap-1 rounded-xl px-2 text-[15px] whitespace-nowrap font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand 2xl:px-3";
 
 function NavLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
   return (

@@ -51,7 +51,7 @@ const Welcome = () => (
     <div className="relative mb-6 grid h-40 place-items-center overflow-hidden rounded-2xl bg-ink">
       <div className="absolute -top-10 -right-10 size-32 rounded-full bg-brand/25" />
       <div className="absolute -bottom-12 -left-8 size-28 rounded-full bg-brand/15" />
-      <Image src="/delivery/brand/logo-mark.png" alt="" width={96} height={96} className="relative size-20" />
+      <Image src="/delivery/brand/logo-be.webp" alt="" width={720} height={324} className="relative h-20 w-auto" />
     </div>
     <Title sub="Entre na plataforma e crie a sua conta em segundos.">Bem-vindo à Banzylo Delivery</Title>
     <div className="mt-auto space-y-2">

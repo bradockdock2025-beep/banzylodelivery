@@ -125,7 +125,7 @@ function Phone({ active }: { active: number }) {
             </span>
           </div>
           <div className="flex items-center gap-2 border-b border-line px-5 pt-5 pb-3">
-            <Image src="/delivery/brand/logo-mark.png" alt="" width={56} height={56} className="size-7" />
+            <Image src="/delivery/brand/logo-be.webp" alt="" width={720} height={324} className="h-6 w-auto" />
             <span className="font-display text-[13px] font-black tracking-tight text-ink uppercase">
               Banzylo <span className="text-brand-strong">Delivery</span>
             </span>
